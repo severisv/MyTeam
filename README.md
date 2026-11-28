@@ -14,7 +14,7 @@ Team management app for wamkam.no (matches, attendance, members, news, fines).
 There is no separate dev database. Local development connects to production, so:
 
 - Be careful with anything that writes: creating, editing or deleting data in the running app, `dotnet ef database update`, and new migrations.
-- Every change must work with the latest `master` and not break it. Production runs `master` against the same database, so a schema or data change must be backward compatible. Prefer additive changes (new nullable columns or new tables). Don't rename or drop columns or tables, or tighten constraints, in the same release that stops using them. Split such changes across releases.
+- Every change must work with the latest `master` and not break it. Production runs `master` against the same database, so a schema or data change must be backward compatible. Prefer additive changes (new columns, nullable or not, or new tables). Don't rename or drop columns or tables, or tighten constraints, in the same release that stops using them. Split such changes across releases.
 
 ## Prerequisites
 
