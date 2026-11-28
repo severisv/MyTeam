@@ -136,6 +136,10 @@ let configureAppsettings (ctx: HostBuilderContext) (config: IConfigurationBuilde
         .AddEnvironmentVariables()
     |> ignore
 
+    // Local development: `dotnet user-secrets set ...` in src/server
+    if ctx.HostingEnvironment.IsDevelopment() then
+        config.AddUserSecrets(Reflection.Assembly.GetExecutingAssembly(), true) |> ignore
+
 let configureLogging (ctx: HostBuilderContext) (logging: ILoggingBuilder) =
     logging
         .AddConfiguration(ctx.Configuration.GetSection("Logging"))
