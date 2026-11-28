@@ -56,7 +56,7 @@ let run next (ctx: HttpContext)  =
                 }
                 |> Seq.toList
 
-            let html = GamesHtml.Load(season.FixturesSourceUrl)
+            let html = GamesHtml.Parse(Scrape.fetchHtml season.FixturesSourceUrl)
 
             let table = html.Html.CssSelect(".desktopTableWrapper table") |> Seq.head
 

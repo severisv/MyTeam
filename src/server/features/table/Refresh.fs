@@ -33,7 +33,7 @@ let run next (ctx: HttpContext) =
     |> Seq.toList
     |> List.iter (fun season ->
         try
-            let html = TableHtml.Load(season.TableSourceUrl)
+            let html = TableHtml.Parse(Scrape.fetchHtml season.TableSourceUrl)
 
             let table =
                 html.Html.CssSelect(".a_desktopOnly table")
