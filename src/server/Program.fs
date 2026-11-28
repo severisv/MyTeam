@@ -145,8 +145,11 @@ let configureLogging (ctx: HostBuilderContext) (logging: ILoggingBuilder) =
         .AddConfiguration(ctx.Configuration.GetSection("Logging"))
         .AddConsole()
         .AddDebug()
-        .AddSlack()
     |> ignore
+
+    // SlackLogger throws on startup without a webhook, so skip it when none is configured (local dev)
+    if not (String.IsNullOrWhiteSpace ctx.Configuration.["Logging:Slack:WebhookUrl"]) then
+        logging.AddSlack() |> ignore
 
 
 

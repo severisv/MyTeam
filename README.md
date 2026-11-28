@@ -35,7 +35,7 @@ dotnet tool restore     # Fable, dotnet-ef, fantomas, femto
    ```
    dotnet ef database update --project src/database --startup-project src/server
    ```
-4. Run the server (the `server` launch profile sets `ASPNETCORE_ENVIRONMENT=Development`):
+4. Run the server (the `server` launch profile sets `ASPNETCORE_ENVIRONMENT=Development`). It listens on http://localhost:5000:
    ```
    cd src/server
    dotnet run
