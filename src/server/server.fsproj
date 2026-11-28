@@ -37,6 +37,7 @@
     <Compile Include="utils/Results.fs" />
     <Compile Include="utils/Validation.fs" />
     <Compile Include="utils/Logger.fs" />
+    <Compile Include="utils/Scrape.fs" />
     <Compile Include="utils/Client.fs" />
     <Compile Include="utils/Email.fs" />
     <Compile Include="components/Base.fs" />
