@@ -9,6 +9,13 @@ Team management app for wamkam.no (matches, attendance, members, news, fines).
 - **Database:** SQL Server via EF Core. `DbContext` and migrations are C# in `src/database`
 - **Build/deploy:** FAKE script (`build.fs`) → Docker image → Google Cloud Run
 
+## Development runs against the production database
+
+There is no separate dev database. Local development connects to production, so:
+
+- Be careful with anything that writes: creating, editing or deleting data in the running app, `dotnet ef database update`, and new migrations.
+- Every change must work with the latest `master` and not break it. Production runs `master` against the same database, so a schema or data change must be backward compatible. Prefer additive changes (new nullable columns or new tables). Don't rename or drop columns or tables, or tighten constraints, in the same release that stops using them. Split such changes across releases.
+
 ## Prerequisites
 
 - .NET SDK 10.0.x (`global.json`), Node.js and npm
@@ -25,7 +32,7 @@ dotnet tool restore     # Fable, dotnet-ef, fantomas, femto
    ```
    ./build.sh --target Build-frontend
    ```
-2. Set the connection string with user secrets (loaded in Development, registered in `Program.fs`). Use a dev database you own:
+2. Set the connection string with user secrets (loaded in Development, registered in `Program.fs`). Ask the team for the production connection string:
    ```
    cd src/server
    dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=...;Database=...;User Id=...;Password=...;TrustServerCertificate=true"
@@ -78,7 +85,9 @@ Pushing to `master` runs `.github/workflows/build.yml`, which deploys automatica
 
 - There are no automated tests. Verify with `./build.sh --target Publish`, or `dotnet build src/server` for a quick check.
 - Work on a branch and open a PR. `master` deploys on push.
-- Don't run migrations or the server against a database you don't own, and don't ask for connection strings or other secrets in chat. The user sets them with `dotnet user-secrets`.
+- Local development uses the production database. Don't create, edit or delete data in the running app, and don't run migrations, unless the user explicitly asks.
+- Design every change to be backward compatible with the latest `master` (see the database section above). Don't test it against the database. Keep it in mind while designing.
+- Don't ask for connection strings or other secrets in chat. The user sets them with `dotnet user-secrets`.
 - Never commit secrets.
 - Format F# with `dotnet fantomas <path>`.
 - The .NET version appears in `global.json`, `build.fsproj`, `src/server/server.fsproj`, `src/database/Migrations.csproj`, the `Dockerfile` and both CI workflows. Change them together.
