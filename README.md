@@ -31,9 +31,10 @@ dotnet tool restore     # Fable, dotnet-ef, fantomas, femto
    dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=...;Database=...;User Id=...;Password=...;TrustServerCertificate=true"
    ```
    Environment variables also work, e.g. `ConnectionStrings__DefaultConnection`.
-3. Apply migrations from the repo root:
+3. Apply migrations. Run this from `src/database`: `dotnet ef` reads the connection string from the `ConnectionStrings:DefaultConnection` environment variable, or from `src/server/appsettings.Development.json` if that file exists. It does not read user secrets.
    ```
-   dotnet ef database update --project src/database --startup-project src/server
+   cd src/database
+   dotnet ef database update
    ```
 4. Run the server (the `server` launch profile sets `ASPNETCORE_ENVIRONMENT=Development`). It listens on http://localhost:5000:
    ```
@@ -67,7 +68,7 @@ Production reads the same keys as environment variables from Google Secret Manag
 | `Build-frontend` | Install and build frontend assets |
 | `Build-backend` | `dotnet build` of the server |
 | `Publish` | Full build into `dist/`. What CI runs on branches |
-| `Migrate-database` | `dotnet ef database update`. Not in the default chain |
+| `Migrate-database` | Not in the default chain, and its `--startup-project src/server` argument fails because that project lacks `Microsoft.EntityFrameworkCore.Design`. Use the manual command in Running locally |
 
 Always pass `--target`. With none, the script runs `Deploy`, which pushes an image and deploys to production (needs `GCLOUD_CREDENTIALS`).
 
