@@ -1,1 +1,85 @@
-wamkam.no
+# MyTeam
+
+Team management app for wamkam.no (matches, attendance, members, news, fines).
+
+## Stack
+
+- **Server:** F# on ASP.NET Core (.NET 10, Giraffe), `src/server`
+- **Client:** F# compiled to JS with Fable 4 + React 18, webpack 5, `src/client`. Older JS/CSS lives in `src/server/client`
+- **Database:** SQL Server via EF Core. `DbContext` and migrations are C# in `src/database`
+- **Build/deploy:** FAKE script (`build.fs`) → Docker image → Google Cloud Run
+
+## Prerequisites
+
+- .NET SDK 10.0.x (`global.json`), Node.js and npm
+- A SQL Server database, only for running the server. Building doesn't need one
+- `gcloud` and Docker, only for the image and deploy targets
+
+```
+dotnet tool restore     # Fable, dotnet-ef, fantomas, femto
+```
+
+## Running locally
+
+1. Build the frontend once (installs npm packages and writes `src/server/wwwroot/compiled`):
+   ```
+   ./build.sh --target Build-frontend
+   ```
+2. Set the connection string with user secrets (loaded in Development, registered in `Program.fs`). Use a dev database you own:
+   ```
+   cd src/server
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=...;Database=...;User Id=...;Password=...;TrustServerCertificate=true"
+   ```
+   Environment variables also work, e.g. `ConnectionStrings__DefaultConnection`.
+3. Apply migrations. Run this from `src/database`: `dotnet ef` reads the connection string from the `ConnectionStrings:DefaultConnection` environment variable, or from `src/server/appsettings.Development.json` if that file exists. It does not read user secrets.
+   ```
+   cd src/database
+   dotnet ef database update
+   ```
+4. Run the server (the `server` launch profile sets `ASPNETCORE_ENVIRONMENT=Development`). It listens on http://localhost:5000:
+   ```
+   cd src/server
+   dotnet run
+   ```
+
+Frontend watch mode, in separate terminals from `src/server`: `npm run watch` (JS/CSS) and `npm run watch-fable` (Fable client).
+
+### Settings
+
+`ConnectionStrings:DefaultConnection` is the only required key. The rest have `dummy` placeholders in `appsettings.json`, and features that use them won't work until you set real values:
+
+| Key | Needed for |
+|---|---|
+| `Authentication:Facebook:AppId`, `AppSecret` | Facebook login |
+| `Integration:Cloudinary:ApiKey`, `ApiSecret` | Image uploads |
+| `Integration:Resend:Key` | Sending email |
+| `Logging:Slack:WebhookUrl` | Slack error logging |
+
+Production reads the same keys as environment variables from Google Secret Manager (see `service.tmpl.yaml`). `DataProtection:*` is production-only and `AssetHashes:*` is written by the build.
+
+## Build and deploy
+
+```
+./build.sh --target <Target>     # build.cmd on Windows
+```
+
+| Target | Use |
+|---|---|
+| `Build-frontend` | Install and build frontend assets |
+| `Build-backend` | `dotnet build` of the server |
+| `Publish` | Full build into `dist/`. What CI runs on branches |
+| `Migrate-database` | Not in the default chain, and its `--startup-project src/server` argument fails because that project lacks `Microsoft.EntityFrameworkCore.Design`. Use the manual command in Running locally |
+
+Always pass `--target`. With none, the script runs `Deploy`, which pushes an image and deploys to production (needs `GCLOUD_CREDENTIALS`).
+
+Pushing to `master` runs `.github/workflows/build.yml`, which deploys automatically. Other branches run `ci.yml` (`Publish`).
+
+## Notes for agents
+
+- There are no automated tests. Verify with `./build.sh --target Publish`, or `dotnet build src/server` for a quick check.
+- Work on a branch and open a PR. `master` deploys on push.
+- Don't run migrations or the server against a database you don't own, and don't ask for connection strings or other secrets in chat. The user sets them with `dotnet user-secrets`.
+- Never commit secrets.
+- Format F# with `dotnet fantomas <path>`.
+- The .NET version appears in `global.json`, `build.fsproj`, `src/server/server.fsproj`, `src/database/Migrations.csproj`, the `Dockerfile` and both CI workflows. Change them together.
+- `PLAN-*.md` files in the root are working notes for in-progress features.

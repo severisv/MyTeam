@@ -136,13 +136,20 @@ let configureAppsettings (ctx: HostBuilderContext) (config: IConfigurationBuilde
         .AddEnvironmentVariables()
     |> ignore
 
+    // Local development: `dotnet user-secrets set ...` in src/server
+    if ctx.HostingEnvironment.IsDevelopment() then
+        config.AddUserSecrets(Reflection.Assembly.GetExecutingAssembly(), true) |> ignore
+
 let configureLogging (ctx: HostBuilderContext) (logging: ILoggingBuilder) =
     logging
         .AddConfiguration(ctx.Configuration.GetSection("Logging"))
         .AddConsole()
         .AddDebug()
-        .AddSlack()
     |> ignore
+
+    // SlackLogger throws on startup without a webhook, so skip it when none is configured (local dev)
+    if not (String.IsNullOrWhiteSpace ctx.Configuration.["Logging:Slack:WebhookUrl"]) then
+        logging.AddSlack() |> ignore
 
 
 
