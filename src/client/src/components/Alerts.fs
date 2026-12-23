@@ -9,6 +9,7 @@ open Shared.Components.Base
 type AlertType =
     | Success
     | Info
+    | InfoSubtle
     | Danger
     | Warning
 
@@ -23,6 +24,7 @@ let internal alertIcon =
     function 
     | Success -> Icons.check
     | Info -> Icons.info ""
+    | InfoSubtle -> Icons.info ""
     | Danger -> Icons.warning
     | Warning -> Icons.warning
 
@@ -38,6 +40,7 @@ let internal alert alertType text =
                    HTMLAttr.Custom("aria-hidden", "true") ] [ str "×" ] ]
 
 let info = alert Info
+let infoSubtle = alert InfoSubtle
 let danger = alert Danger
 let warning = alert Warning
 let success = alert Success

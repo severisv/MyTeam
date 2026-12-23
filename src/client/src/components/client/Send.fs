@@ -41,6 +41,9 @@ type SendProps<'a> =
       OnSubmit : (string -> unit) option }
    
 
+let defaultButton size buttonStyle attr content = btn ([ buttonStyle; size ] @ attr) content
+
+
 let internal handleClick props setState _ =
     setState (fun _ _ -> Sending)
     promise {
