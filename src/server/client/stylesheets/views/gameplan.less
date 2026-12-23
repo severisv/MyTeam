@@ -100,6 +100,57 @@
 
 }
 
+.gp-name {
+    display: none;
+}
+
+// The columns are too narrow for names on a phone: make them equally wide and let names wrap
+@media screen and (max-width: 767px) {
+    .gameplan {
+
+        .gp-square,
+        .gp-square:nth-of-type(3) {
+            width: 20%;
+        }
+
+        .gameplan-field {
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .gp-square input {
+            font-size: 11px;
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        // Only the placeholder shows until the field is focused
+        .gp-square input:not(:focus):not(.focused) {
+            color: transparent;
+        }
+
+        .gp-name {
+            display: block;
+            position: absolute;
+            // Below the player image, on top of the field
+            top: 40px;
+            left: 0;
+            right: 0;
+            padding: 2px 1px 0;
+            font-size: 11px;
+            line-height: 1.15;
+            text-align: center;
+            overflow-wrap: anywhere;
+            pointer-events: none;
+        }
+
+        input:focus + .gp-name,
+        input.focused + .gp-name {
+            display: none;
+        }
+    }
+}
+
 .gameplan-sub-in {
     color: @greenDark;
 }

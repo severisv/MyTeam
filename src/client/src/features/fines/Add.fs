@@ -202,6 +202,7 @@ let addFine user openLink onAdd onDelete =
                                                                     setFormValue (fun form ->
                                                                         { form with ExtraRate = value }))                                                 
                                                     Placeholder "Eventuelt tillegg til normalsats"
+                                                    InputMode "numeric"
                                                     Value state.Form.ExtraRate] ]
                                         
                                 formRow [Horizontal 3]

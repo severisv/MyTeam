@@ -265,6 +265,13 @@ type GamePlan(props) =
                             OnChange(fun e -> handlePlayerChange lineupId playerIndex (Strings.asOption e.Value))
                             OnFocus(fun e -> handlePlayerFocus <| Some(lineupId, playerIndex))
                         ]
+                        // Narrow screens show this in place of the field's text, as it can wrap
+                        span [
+                            Class "gp-name"
+                            HTMLAttr.Custom("aria-hidden", "true")
+                        ] [
+                            str (name |> Option.defaultValue "")
+                        ]
                         ul
                             [ Class(
                                   if state.FocusedPlayer = Some(lineupId, playerIndex) then

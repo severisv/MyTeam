@@ -16,7 +16,10 @@ type DateChangeHandler =
     | OnDateChange of (System.DateTime option -> unit)
     interface IHTMLProp
 
-
+/// A list of years to pick from, for dates far back such as birth dates
+type YearDropdown =
+    | YearDropdown
+    interface IHTMLProp
 
 #if FABLE_COMPILER
 let DatePicker: React.ReactElementType<obj> = importDefault "react-datepicker"
@@ -53,11 +56,26 @@ let datePicker (props: IHTMLProp list) =
             handleChange)
         |> Option.defaultValue ignore
 
+    let hasYearDropdown = props |> List.exists (fun p -> p :? YearDropdown)
+
     komponent<IHTMLProp list, DatePickerState> props { Value = value } None (fun (props, state, setState) ->
 #if FABLE_COMPILER
         ReactElementType.create
             DatePicker
             (props
+             |> List.filter (fun p -> not (p :? YearDropdown))
+             |> List.append (
+                 if hasYearDropdown then
+                     let today = System.DateTime.Today
+
+                     [ HTMLAttr.Custom("showYearDropdown", true)
+                       HTMLAttr.Custom("dropdownMode", "select")
+                       // The first and last year in the list
+                       HTMLAttr.Custom("minDate", System.DateTime(today.Year - 100, 1, 1))
+                       HTMLAttr.Custom("maxDate", today) ]
+                 else
+                     []
+             )
              |> Html.mergeClasses [
                  Type "text"
                  HTMLAttr.Custom("placeholder", "06.06.1987")

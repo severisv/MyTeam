@@ -187,3 +187,43 @@ input[type="checkbox"] {
   animation: validation-message-enter 0.2s ease-in-out forwards;
   
 }
+
+// Why a save failed, beside the button that was pressed
+.send-error {
+  display: inline-block;
+  max-width: 100%;
+  margin: .25em .5em;
+  vertical-align: middle;
+  white-space: normal;
+  text-align: left;
+}
+
+.send-error__text {
+  display: inline-block;
+  max-width: 18em;
+  margin-left: .5em;
+  vertical-align: middle;
+  font-size: 13px;
+  font-weight: normal;
+  line-height: 1.4;
+  color: @validation-red;
+}
+
+// In tables the reason floats below the icon, so that the columns keep their width
+td .send-error {
+  position: relative;
+  margin: 0 0 0 .25em;
+
+  .send-error__text {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 10;
+    width: 14em;
+    margin: 4px 0 0;
+    padding: .5em .75em;
+    background: @white;
+    border: 1px solid @validation-red;
+    border-radius: 4px;
+  }
+}

@@ -134,6 +134,7 @@ let element =
                     [ dateInput [
                           Validation validation.["BirthDate"]
                           Value state.BirthDate
+                          YearDropdown
                           OnDateChange(fun date -> setFormValue (fun form -> { form with BirthDate = date }))
                       ] ]
 
@@ -153,6 +154,7 @@ let element =
                           OnChange (fun e ->
                               let value = e.Value
                               setFormValue (fun form -> { form with Phone = value }))
+                          HTMLAttr.Type "tel"
                           Placeholder "12345678"
                           Value state.Phone
                       ] ]

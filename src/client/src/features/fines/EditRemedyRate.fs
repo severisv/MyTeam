@@ -80,6 +80,7 @@ let editRemedyRate openButton onEdit rate =
                                                                     setFormValue (fun form ->
                                                                         { form with Amount = value }))
                                                     Placeholder "47"
+                                                    InputMode "numeric"
                                                     Validation [validation.["Amount"]]
                                                     Value state.Form.Amount] ]
 

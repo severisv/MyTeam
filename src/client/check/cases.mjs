@@ -126,6 +126,61 @@ export function run(m) {
         [0, 1, 2].map(i => events.Events_gameTypeToInt(events.Events_gameTypeFromInt(i)))
     ]);
 
+    // Why a save failed
+    const saveError = m["util/SaveError"];
+    const invalid = "Kunne ikke lagre. Sjekk at feltene er riktig utfylt.";
+    const serverError = "Noe gikk galt på serveren. Prøv igjen senere.";
+    const noAccess = "Du har ikke tilgang til å gjøre dette.";
+    for (const [name, status, body, expected] of [
+        ["validation", 400, '[{"Name":"a","Errors":["Kort kan ikke ha assist"]}]', "Kort kan ikke ha assist"],
+        ["validation camelCase", 400, '[{"name":"a","errors":["Én","To"]},{"name":"b","errors":["Én"]}]', "Én. To"],
+        ["validation empty", 400, "[]", invalid],
+        ["400 without validation errors", 400, "System.Exception: secret", invalid],
+        ["401", 401, "", noAccess],
+        ["403", 403, '"Ingen tilgang"', noAccess],
+        ["404", 404, '"404"', "Fant ikke det du prøvde å endre. Last siden på nytt."],
+        ["500 hides exception", 500, '["secret message","System.Exception: secret"]', serverError],
+        ["503", 503, "<html>secret</html>", serverError],
+        ["other", 409, "secret", "Noe gikk galt. Prøv igjen."]
+    ])
+        test(`SaveError ${name}`, () => saveError.describe(status, body), expected);
+    test("SaveError login redirect", () => [
+        saveError.isLoginRedirect(true, "https://x.test/konto/innlogging?returnUrl=%2Fapi"),
+        saveError.isLoginRedirect(true, "https://x.test/spillere"),
+        saveError.isLoginRedirect(false, "https://x.test/konto/innlogging")
+    ], [true, false, false]);
+
+    // The text for an empty event list
+    const eventList = m["features/events/EventsList"];
+    const eventTypes = m["features/events/Types"];
+    const unionCase = (typeName, caseName, ...fields) => {
+        const cases = Reflection.getUnionCases(eventTypes[`${typeName}_$reflection`]());
+        return Reflection.makeUnion(cases.find(c => c.name === caseName), fields);
+    };
+    const fetchState = caseName => {
+        const cases = Reflection.getUnionCases(eventList.FetchMoreState_$reflection());
+        return Reflection.makeUnion(cases.find(c => c.name === caseName), caseName === "Error" ? ["x"] : []);
+    };
+    const upcoming = () => unionCase("Period", "Upcoming", unionCase("SubPeriod", "NearFuture"));
+    const previous = () => unionCase("Period", "Previous", 2001);
+    test("EventsList.emptyMessage", () => [
+        eventList.emptyMessage(upcoming(), false, fetchState("Unfetched"), List.ofArray([])),
+        eventList.emptyMessage(upcoming(), true, fetchState("Unfetched"), List.ofArray([])),
+        eventList.emptyMessage(upcoming(), true, fetchState("Fetching"), List.ofArray([])),
+        eventList.emptyMessage(upcoming(), true, fetchState("Success"), List.ofArray([])),
+        eventList.emptyMessage(upcoming(), true, fetchState("Error"), List.ofArray([])),
+        eventList.emptyMessage(previous(), false, fetchState("Unfetched"), List.ofArray([])),
+        eventList.emptyMessage(upcoming(), false, fetchState("Unfetched"), List.ofArray([1]))
+    ], [
+        "Ingen kommende arrangementer",
+        "Ingen arrangementer de neste 14 dagene",
+        undefined,
+        "Ingen kommende arrangementer",
+        undefined,
+        "Ingen tidligere arrangementer",
+        undefined
+    ]);
+
     // Components: build a model from its type, send it through Thoth like the server does, render it
     const render = element => m.ReactServer.renderToString(element);
     const createElement = m.React.createElement;
