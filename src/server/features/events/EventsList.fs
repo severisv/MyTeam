@@ -33,13 +33,23 @@ let internal view (period: Period) (club: Club) (user: User) (ctx: HttpContext) 
 
     Events.Api.listEvents club user period ctx.Database
     |> HttpResult.map (fun events ->
+        // Only needed to choose the right text when the list is empty
+        let hasLaterEvents =
+            events.IsEmpty
+            && period = Upcoming NearFuture
+            && (Events.Api.listEvents club user (Upcoming Rest) ctx.Database
+                |> function
+                    | OkResult later -> not later.IsEmpty
+                    | _ -> false)
+
         [ Client.isomorphicView
               containerId
               EventsList
               { Events = events
                 Years = years
                 User = user
-                Period = period } ]
+                Period = period
+                HasLaterEvents = hasLaterEvents } ]
         |> layout club (Some user) (fun o -> { o with Title = "Påmelding" }) ctx)
 
 let upcoming (club: Club) (user: User) (ctx: HttpContext) =

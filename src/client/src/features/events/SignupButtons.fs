@@ -17,7 +17,7 @@ type Props =
       Event: Event
       UserAttendance: Attendee option }
 
-type BoolState = { Value: bool }
+type BoolState = { Value: bool; Opened: bool }
 
 let element props =
 
@@ -70,17 +70,21 @@ let element props =
                             <| fun () -> Encode.Auto.toString (0, { IsAttending = false })
                         ) })
 
-            komponent<unit, BoolState> () { Value = false } None (fun (props, state, setState) ->
+            komponent<unit, BoolState> () { Value = false; Opened = false } None (fun (props, state, setState) ->
                 fr [] [
                     a [ Title "Beskjed til trenerne"
                         Class
                         <| sprintf "event-addMessage %s" (if state.Value then "active" else "")
-                        OnClick(fun e -> setState (fun state props -> { state with Value = not state.Value })) ] [
+                        OnClick(fun e -> setState (fun state props -> { Value = not state.Value; Opened = true })) ] [
                         Icons.comment
                     ]
                     br []
-                    state.Value
-                    &? div [ Class "event-message" ] [
+                    // Hidden rather than removed, to keep what is typed, also if it could not be saved
+                    state.Opened
+                    &? div [ Class "event-message"
+                             Style [
+                                 if not state.Value then Display DisplayOptions.None
+                             ] ] [
                         AutoSync.TextArea.render
                             { Placeholder = Some "Beskjed til trenerne"
                               Url = sprintf "/api/events/%O/signup/message" event.Id

@@ -14,6 +14,8 @@
     <Compile Include="util/Html.fs" />
     <Compile Include="util/Image.fs" />
     <Compile Include="util/Validation.fs" />
+    <Compile Include="util/SaveError.fs" />
+    <Compile Include="util/Save.fs" />
     <Compile Include="util/ReactHelpers.fs" />
     <Compile Include="util\Ajax.fs" />
     <Compile Include="domain/Club.fs" />
@@ -37,6 +39,7 @@
     <Compile Include="components/Tabs.fs" />
     <Compile Include="components/Navlist.fs" />
     <Compile Include="components/client/Modal.fs" />
+    <Compile Include="components/client/SaveStatus.fs" />
     <Compile Include="components/client/AutoSyncCheckbox.fs" />
     <Compile Include="components/client/AutoSyncTextArea.fs" />
     <Compile Include="components/client/AutoSyncText.fs" />

@@ -17,6 +17,8 @@ let get url
     promise { 
         let! res = fetch url [requestHeaders [Custom ("json-mode", "fable")] ]
         if not res.Ok then failwithf "Received %O from server: %O" res.Status res.StatusText
+        // The login page answers 200, and is not what was asked for
+        if res.Redirected && res.Url.Contains "/konto/innlogging" then failwith "Not logged in"
         let! text = res.text()
         let json = deserialize text       
         json

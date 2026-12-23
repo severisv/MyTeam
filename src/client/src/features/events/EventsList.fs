@@ -21,7 +21,9 @@ type Model =
     { User: User
       Events: Event list
       Period: Period
-      Years: int list }
+      Years: int list
+      // Whether there are upcoming events after the near future. Only looked up when `Events` is empty.
+      HasLaterEvents: bool }
 
 type FetchMoreState =
     | Unfetched
@@ -33,6 +35,16 @@ type State =
     { Signups: Map<Guid, Attendee list>
       Events: Event list
       FetchMoreState: FetchMoreState }
+
+// Shown in place of the list when it has no events. None while they are being fetched, or if fetching failed.
+let emptyMessage period hasLaterEvents fetchMoreState (events: Event list) =
+    match (events, period, fetchMoreState) with
+    | (_ :: _, _, _) -> None
+    | (_, Previous _, _) -> Some "Ingen tidligere arrangementer"
+    | (_, Upcoming _, Unfetched) when hasLaterEvents -> Some "Ingen arrangementer de neste 14 dagene"
+    | (_, Upcoming _, Unfetched)
+    | (_, Upcoming _, Success) -> Some "Ingen kommende arrangementer"
+    | (_, Upcoming _, _) -> None
 
 let createUrl =
     function
@@ -421,7 +433,12 @@ let EventsList =
                                             ] ])
                              ]))
 
-                    props.Period = Upcoming NearFuture
+                    (match emptyMessage props.Period props.HasLaterEvents fetchMore.current events.current with
+                     | Some message -> p [ Class "event-empty" ] [ str message ]
+                     | None -> empty)
+
+                    (props.Period = Upcoming NearFuture
+                     && (props.HasLaterEvents || not events.current.IsEmpty))
                     &? div [ Class "event-showAll" ] [
                         (match fetchMore.current with
                          | Unfetched ->

@@ -52,23 +52,25 @@ type State =
     { GamePlan: GamePlanState
       FocusedPlayer: (LineupId * int) option
       ErrorMessage: string option
+      IsRetrying: bool
       Players: Member list }
 
-let save setState gameId (lineups: GamePlanState) =
+// Every save holds the whole plan, so the next one that succeeds covers the ones that failed
+let save (queue: Save.Queue) setState gameId (lineups: GamePlanState) =
     let url = sprintf "/api/games/%O/gameplan" gameId
 
-    promise {
-        let! res = Http.sendRecord HttpMethod.POST url lineups []
-
-        if not res.Ok then
-            failwithf "Received %O from server: %O" res.Status res.StatusText
-
-        setState (fun state props -> { state with ErrorMessage = None })
-    }
-    |> Promise.catch (fun e ->
-        Browser.Dom.console.error (sprintf "%O" e)
-        setState (fun state props -> { state with ErrorMessage = Some "Tilkoblingsproblemer, endringene blir ikke lagret" }))
-    |> Promise.start
+    queue.Replace(
+        (fun () -> Http.sendRecord HttpMethod.POST url lineups []),
+        fun result isLatest ->
+            if isLatest then
+                setState (fun state props ->
+                    { state with
+                        IsRetrying = false
+                        ErrorMessage =
+                            match result with
+                            | Result.Ok _ -> None
+                            | Result.Error failure -> Some failure.Message })
+    )
 
 let getName (players: Members.Member list) (player: Members.Member) =
     let rec getName numberOfLettersFromLastName =
@@ -167,6 +169,8 @@ let handleFocus (e: FocusEvent) =
 type GamePlan(props) =
     inherit Component<Model, State>(props)
 
+    let saveQueue = Save.Queue()
+
     do
         ``base``.setInitState (
             (props.GamePlan
@@ -185,6 +189,7 @@ type GamePlan(props) =
                  { GamePlan = gamePlan
                    FocusedPlayer = None
                    ErrorMessage = None
+                   IsRetrying = false
                    Players =
                      props.Players
                      |> List.map (fun p -> { p with FirstName = getName props.Players p }) })
@@ -214,7 +219,11 @@ type GamePlan(props) =
                 |> List.exists (fun l -> l = (Some <| p.FirstName))
                 |> not)
 
-        let save = save this.setState model.GameId
+        let save = save saveQueue this.setState model.GameId
+
+        let retry () =
+            this.setState (fun state _ -> { state with IsRetrying = true })
+            save state.GamePlan
         let handlePlayerChange = handlePlayerChange this.setState save
         let handleTimeChange = handleTimeChange this.setState save
         let removeLineup = removeLineup this.setState save
@@ -264,6 +273,13 @@ type GamePlan(props) =
                             OnClick(fun e -> e.stopPropagation ())
                             OnChange(fun e -> handlePlayerChange lineupId playerIndex (Strings.asOption e.Value))
                             OnFocus(fun e -> handlePlayerFocus <| Some(lineupId, playerIndex))
+                        ]
+                        // Narrow screens show this in place of the field's text, as it can wrap
+                        span [
+                            Class "gp-name"
+                            HTMLAttr.Custom("aria-hidden", "true")
+                        ] [
+                            str (name |> Option.defaultValue "")
                         ]
                         ul
                             [ Class(
@@ -341,11 +357,7 @@ type GamePlan(props) =
                      OnClick(fun _ -> this.setState (fun state props -> { state with FocusedPlayer = None })) ] [
                 block
                     []
-                    ([ (state.ErrorMessage
-                        |> function
-                            | Some message -> Alerts.danger message
-                            | None -> empty)
-                       h2 [] [
+                    ([ h2 [] [
                            str
                            <| sprintf "%s vs %s" model.Team model.Opponent
                        ]
@@ -460,6 +472,11 @@ type GamePlan(props) =
                        ] ])
             ]
             sidebar [] [ block [] [ spilletid "" ] ]
+
+            match state.ErrorMessage with
+            | Some message ->
+                SaveStatus.banner None message (if state.IsRetrying then "Lagrer..." else "Prøv igjen") retry
+            | None -> empty
         ]
 
 let element = ofType<GamePlan, _, _>

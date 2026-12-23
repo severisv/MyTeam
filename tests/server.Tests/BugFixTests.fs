@@ -452,7 +452,7 @@ let ``The member list requires login`` () =
     let ctx = fixture.Request("GET", "/api/members")
     run ctx
 
-    Assert.Equal(302, ctx.Response.StatusCode)
+    Assert.Equal(401, ctx.Response.StatusCode)
     Assert.DoesNotContain("Nordmann", body ctx)
 
 [<Fact>]
@@ -1017,3 +1017,37 @@ let ``The error handler logs no query strings`` () =
     Assert.DoesNotContain("person@example.test", line)
     Assert.DoesNotContain("SECRET", line)
     Assert.Equal(500, ctx.Response.StatusCode)
+
+// Expired sessions
+
+[<Theory>]
+[<InlineData("POST", "/api/fines")>]
+[<InlineData("PUT", "/api/payments/information")>]
+[<InlineData("DELETE", "/api/remedyrates/00000000-0000-0000-0000-000000000001")>]
+[<InlineData("PUT", "/api/members/00000000-0000-0000-0000-000000000001/status")>]
+[<InlineData("PUT", "/api/players/00000000-0000-0000-0000-000000000001")>]
+[<InlineData("PUT", "/api/events/00000000-0000-0000-0000-000000000001/signup")>]
+[<InlineData("PUT", "/api/events/00000000-0000-0000-0000-000000000001/signup/message")>]
+[<InlineData("POST", "/api/games/00000000-0000-0000-0000-000000000001/gameplan")>]
+[<InlineData("POST", "/api/attendance/00000000-0000-0000-0000-000000000001/registrer/00000000-0000-0000-0000-000000000002")>]
+let ``The API answers 401, not a login redirect, when not logged in`` (method: string, path: string) =
+    use fixture = new Fixture()
+    let ctx = fixture.Request(method, path)
+
+    run ctx
+
+    Assert.Equal(401, ctx.Response.StatusCode)
+    Assert.False(ctx.Response.Headers.ContainsKey "Location")
+
+[<Theory>]
+[<InlineData("/intern")>]
+[<InlineData("/admin")>]
+[<InlineData("/kamper/ny")>]
+let ``Pages still redirect to the login page when not logged in`` (path: string) =
+    use fixture = new Fixture()
+    let ctx = fixture.Request("GET", path)
+
+    run ctx
+
+    Assert.Equal(302, ctx.Response.StatusCode)
+    Assert.StartsWith("/konto/innlogging?returnUrl=", string ctx.Response.Headers.Location)

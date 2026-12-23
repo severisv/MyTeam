@@ -179,6 +179,7 @@ let addPayment onAdd onDelete handleClose =
                                   Amount = value
                                   IsTouched = true }))
                       Placeholder "137"
+                      InputMode "numeric"
                       Value form.Amount
                       IsTouched form.IsTouched
                   ] ]

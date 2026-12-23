@@ -7,6 +7,7 @@ open Shared.Components
 open Shared.Components.Input
 open Shared.Components.Base
 open Client.Util
+open Client.Components
 open Fetch.Types
 open Feliz
 open Shared.Util
@@ -15,7 +16,7 @@ open Thoth.Json
 type State =
     { IsPosting: bool
       IsTouched: bool
-      Error: bool }
+      Error: string option }
 
 
 type TextType =
@@ -34,55 +35,55 @@ let componentId = "text-auto-sync"
 let Element (props: Props) =
 
     let initialState =
-        { Error = false
+        { Error = None
           IsTouched = false
           IsPosting = false }
 #if FABLE_COMPILER
     // A ref survives re-renders, so a pending save can still be cancelled after one
     let timeout = React.useRef 0.0
+    let queue = React.useRef (Save.Queue())
+    let lastValue = React.useRef props.Value
 
     let debounce fn wait =
         Browser.Dom.window.clearTimeout timeout.current
         timeout.current <- Browser.Dom.window.setTimeout (fn, wait, [])
 
 
-    let (state, setState) = React.useState initialState
+    let (state, setState) = React.useStateWithUpdater initialState
 
-    let handleChange value =
-        debounce
-            (fun () ->
-                setState
-                    { state with
-                        Error = false
-                        IsTouched = true
-                        IsPosting = true }
+    let save (value: string) =
+        setState (fun state -> { state with IsTouched = true; IsPosting = true })
 
-                promise {
-                    let payload: StringPayload = { Value = value }
-                    let! res = Http.sendRecord HttpMethod.PUT props.Url payload []
+        let payload: StringPayload = { Value = value }
 
-                    if not res.Ok then
-                        failwithf "Received %O from server: %O" res.Status res.StatusText
+        queue.current.Replace(
+            (fun () -> Http.sendRecord HttpMethod.PUT props.Url payload []),
+            fun result isLatest ->
+                match result with
+                | Result.Ok _ -> props.OnChange |> Option.iter (fun fn -> fn value)
+                | Result.Error _ -> ()
 
-                    setState (
+                if isLatest then
+                    setState (fun state ->
                         { state with
                             IsPosting = false
-                            Error = false }
-                    )
+                            Error =
+                                match result with
+                                | Result.Ok _ -> None
+                                | Result.Error failure -> Some failure.Message })
+        )
 
-                    props.OnChange |> Option.iter (fun fn -> fn value)
-                }
-                |> Promise.catch (fun e ->
-                    Browser.Dom.console.error (sprintf "%O" e)
+    let handleChange value =
+        lastValue.current <- value
+        queue.current.Touch()
+        // The check mark was for the previous value
+        setState (fun state -> { state with IsTouched = false; IsPosting = false })
+        debounce (fun () -> save value) 750
 
-                    setState
-                        { state with
-                            Error = true
-                            IsPosting = false })
-                |> Promise.start)
-            750
+    let retry () = save lastValue.current
 #else
     let handleChange _ = ()
+    let retry () = ()
     let state = initialState
 
 #endif
@@ -90,29 +91,32 @@ let Element (props: Props) =
 
 
     div [ Class $"input-text {componentId}" ] [
-        input [
-            Class "form-control"
-            Type "text"
-            DefaultValue props.Value
-            OnChange (fun input ->
-                let value = input.Value
+        div [ Class "input-field" ] [
+            input [
+                Class "form-control"
+                Type "text"
+                DefaultValue props.Value
+                OnChange (fun input ->
+                    let value = input.Value
 
-                match props.Type with
-                | Number when
-                    not
-                        (
-                            Shared.Number.isNumber input.Value
-                            || System.String.IsNullOrEmpty value
-                        )
-                    ->
-                    ()
-                | _ -> handleChange value)
+                    match props.Type with
+                    | Number when
+                        not
+                            (
+                                Shared.Number.isNumber input.Value
+                                || System.String.IsNullOrEmpty value
+                            )
+                        ->
+                        ()
+                    | _ -> handleChange value)
+            ]
+            (match state with
+             | { IsPosting = true } -> Icons.spinner
+             | { Error = Some _ } -> Icons.warning
+             | { IsTouched = true } -> Icons.check
+             | _ -> empty)
         ]
-        (match state with
-         | { IsPosting = true } -> Icons.spinner
-         | { Error = true } -> Icons.warning
-         | { IsTouched = true } -> Icons.check
-         | _ -> empty)
+        SaveStatus.fieldError "" (Some retry) state.Error
     ]
 
 

@@ -7,6 +7,7 @@ open Fable.React.Props
 open Fable.Import
 open Fetch.Types
 open Client.Util
+open Client.Components
 open Shared.Components
 open Shared.Components.Input
 open Shared.Components.Base
@@ -14,7 +15,7 @@ open Shared.Components.Base
 type TextareaState =
     { IsPosting: bool
       IsTouched: bool
-      Error: bool }
+      Error: string option }
 
 type TextareaProps =
     { Value: string
@@ -26,62 +27,61 @@ type Textarea(props) =
 
     do
         ``base``.setInitState (
-            { Error = false
+            { Error = None
               IsTouched = false
               IsPosting = false }
         )
 
     let mutable timeout = 0.0
+    let mutable lastValue = props.Value
+    let queue = Save.Queue()
 
     member this.debounce fn wait =
         Browser.Dom.window.clearTimeout timeout
         timeout <- Browser.Dom.window.setTimeout (fn, wait, [])
 
-    override this.render() =
-        let handleChange value =
-            let props = this.props
-            let state = this.state
+    member this.save(value: string) =
+        this.setState (fun state _ -> { state with IsTouched = true; IsPosting = true })
 
-            this.debounce
-                (fun () ->
-                    this.setState (fun state props ->
+        let url = this.props.Url
+        let payload: StringPayload = { Value = value }
+
+        queue.Replace(
+            (fun () -> Http.sendRecord HttpMethod.PUT url payload []),
+            fun result isLatest ->
+                if isLatest then
+                    this.setState (fun state _ ->
                         { state with
-                            Error = false
-                            IsTouched = true
-                            IsPosting = true })
+                            IsPosting = false
+                            Error =
+                                match result with
+                                | Result.Ok _ -> None
+                                | Result.Error failure -> Some failure.Message })
+        )
 
-                    promise {
-                        let payload: StringPayload = { Value = value }
-                        let! res = Http.sendRecord HttpMethod.PUT props.Url payload []
+    override this.render() =
+        let handleChange (value: string) =
+            lastValue <- value
+            queue.Touch()
+            // The check mark was for the previous value
+            this.setState (fun state _ -> { state with IsTouched = false; IsPosting = false })
+            this.debounce (fun () -> this.save value) 750
 
-                        if not res.Ok then
-                            failwithf "Received %O from server: %O" res.Status res.StatusText
-
-                        this.setState (fun state props ->
-                            { state with
-                                IsPosting = false
-                                Error = false })
-                    }
-                    |> Promise.catch (fun e ->
-                        Dom.console.error (sprintf "%O" e)
-
-                        this.setState (fun state props ->
-                            { state with
-                                Error = true
-                                IsPosting = false }))
-                    |> Promise.start)
-                750
+        let props = this.props
 
         div [ Class "input-textarea" ] [
-            textarea [ Class "form-control"
-                       Placeholder(props.Placeholder |> Option.defaultValue "")
-                       DefaultValue props.Value
-                       OnChange(fun input -> handleChange input.Value) ] []
-            (match this.state with
-             | { IsPosting = true } -> Icons.spinner
-             | { Error = true } -> Icons.warning
-             | { IsTouched = true } -> Icons.check
-             | _ -> empty)
+            div [ Class "input-field" ] [
+                textarea [ Class "form-control"
+                           Placeholder(props.Placeholder |> Option.defaultValue "")
+                           DefaultValue props.Value
+                           OnChange(fun input -> handleChange input.Value) ] []
+                (match this.state with
+                 | { IsPosting = true } -> Icons.spinner
+                 | { Error = Some _ } -> Icons.warning
+                 | { IsTouched = true } -> Icons.check
+                 | _ -> empty)
+            ]
+            SaveStatus.fieldError "" (Some(fun () -> this.save lastValue)) this.state.Error
         ]
 
 let render model = ofType<Textarea, _, _> model []
