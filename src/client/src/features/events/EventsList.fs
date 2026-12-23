@@ -434,7 +434,7 @@ let EventsList =
                              ]))
 
                     (match emptyMessage props.Period props.HasLaterEvents fetchMore.current events.current with
-                     | Some message -> p [ Class "event-empty" ] [ str message ]
+                     | Some message -> emptyState (Icons.upcoming "") message
                      | None -> empty)
 
                     (props.Period = Upcoming NearFuture
