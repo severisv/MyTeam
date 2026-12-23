@@ -82,3 +82,34 @@
     margin: 0;
 }
 
+
+.empty-state {
+  // The panel adds its own padding below, less on phones, so that the space there matches the one above
+  padding: 40px 1em 8px;
+  .r-under-xs({ padding-bottom: 26px; });
+  text-align: center;
+  color: @text-subtle;
+
+  i.fa {
+    display: block;
+    margin-bottom: 12px;
+    font-size: 32px;
+    opacity: .6;
+  }
+
+  p {
+    margin: 0;
+    text-wrap: balance;
+  }
+}
+
+// The button that fetches more belongs to the empty state above it
+.empty-state:not(:last-child) {
+  padding-bottom: 8px;
+}
+
+.empty-state + .event-showAll {
+  margin: 8px 0 0;
+  text-align: center;
+  .r-under-xs({ margin-bottom: 18px; });
+}
