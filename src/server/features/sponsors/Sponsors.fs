@@ -58,6 +58,7 @@ let edit (club: Club) (user: User option) (ctx: HttpContext) =
         [ block [] [
               form [ _action "/støttespillere/endre"
                      _method "POST" ] [
+                  antiforgeryToken ctx
                   textarea [ _name "Value"
                              _class "form-control tinymce"
                              _placeholder "Innhold" ] [

@@ -61,7 +61,6 @@ let view (club: Club) (user: User option) name (ctx: HttpContext) =
               ]
               sidebar [] [
                   Components.articleNav db club
-                  Components.twitterFeed
               ] ]
             |> layout
                 club
@@ -78,7 +77,6 @@ let view (club: Club) (user: User option) name (ctx: HttpContext) =
                                         Quality = 85
                                         Width = Some 1280 })
                                 article.Details.Image
-                        Title = "Nyheter"
-                        Scripts = [ Components.twitterScript ] })
+                        Title = "Nyheter" })
                 ctx
             |> OkResult

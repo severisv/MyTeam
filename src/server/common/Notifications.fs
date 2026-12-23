@@ -10,14 +10,6 @@ type NotificationsModel =
     { UnansweredEventIds: Guid list }
     member m.UnansweredEvents = m.UnansweredEventIds.Length
 
-let private eventsKey clubId =
-    let (ClubId clubId) = clubId
-    sprintf "notifications-%O" clubId
-
-let private userAttendancesKey clubId userId =
-    let (ClubId clubId) = clubId
-    sprintf "notifications-%O-%O" clubId userId
-
 let get (ctx: HttpContext) (club: Club) (user: User) =
     let (ClubId clubId) = club.Id
     let db = ctx.Database
@@ -42,9 +34,8 @@ let get (ctx: HttpContext) (club: Club) (user: User) =
             )
         |> List.distinct
 
-    let events =
-        Cache.get ctx (eventsKey club.Id) getEvents
-
+    // Not cached: Cloud Run runs several instances, and clearing a memory cache only reaches one of them
+    let events = getEvents ()
 
     let getUserAttendances () =
         let eventIds =
@@ -58,8 +49,7 @@ let get (ctx: HttpContext) (club: Club) (user: User) =
         |> Seq.toList
         |> List.distinct
 
-    let attendances =
-        Cache.get ctx (eventsKey club.Id) getUserAttendances
+    let attendances = getUserAttendances ()
 
 
     let userEvents =
@@ -76,6 +66,3 @@ let get (ctx: HttpContext) (club: Club) (user: User) =
         |> List.distinct
 
     { UnansweredEventIds = unansweredEventIds }
-
-let clearCacheForClub ctx clubId = Cache.clear ctx (eventsKey clubId)
-let clearCacheForUser ctx clubId (user: User) = Cache.clear ctx (userAttendancesKey clubId user.Id)

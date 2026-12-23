@@ -1,14 +1,5 @@
 namespace MyTeam
 
-open Microsoft.Extensions.DependencyInjection;
-open Microsoft.Extensions.Options
-open Microsoft.AspNetCore.Http
-
-[<CLIMutable>]
-type ConnectionStrings = {
-    DefaultConnection: string
-
-} 
 
 [<CLIMutable>]
 type FacebookOptions = {
@@ -27,9 +18,3 @@ type AssetHashes() =
     member val MainJs = Unchecked.defaultof<string> with get, set
     member val LibJs = Unchecked.defaultof<string> with get, set
     member val MainCss = Unchecked.defaultof<string> with get, set
-
-[<AutoOpen>]
-module Options =
- 
-    let getConnectionString (ctx: HttpContext) = 
-            ctx.RequestServices.GetService<IOptions<ConnectionStrings>>().Value.DefaultConnection

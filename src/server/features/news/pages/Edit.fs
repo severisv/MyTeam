@@ -16,7 +16,6 @@ open MyTeam.Views
 open Microsoft.Extensions.Options
 open Server.Common.News
 open MyTeam.Views.BaseComponents
-open Client.News.DeleteArticle
 
 let private editView (ctx: HttpContext) (club: Club) user (name: string option) (article: ArticleModel) published validationErrors =
     let db = ctx.Database
@@ -33,6 +32,7 @@ let private editView (ctx: HttpContext) (club: Club) user (name: string option) 
                          |> Option.defaultValue "/nyheter/ny"
                      )
                      _method "POST" ] [
+                  antiforgeryToken ctx
                   div [ _class "cloudinary-preview news-imageWrapper" ] [
                       img [
                           _src <| Components.image ctx article.ImageUrl
@@ -57,11 +57,15 @@ let private editView (ctx: HttpContext) (club: Club) user (name: string option) 
                           attr "data-cloudinary-field" "imageUrl"
                       ]
                   ]
-                  Client.isomorphicViewOld
-                      "delete-article-modal"
-                      deleteArticle
-                      { Name = name
-                        Title = article.Headline }
+                  // Only a link: the page it opens asks for confirmation and posts the delete
+                  match name with
+                  | Some name ->
+                      a [ _href
+                          <| sprintf "/nyheter/slett/%s" (Uri.EscapeDataString name)
+                          _class "btn btn-danger btn-normal pull-right" ] [
+                          fromReactComponent Shared.Components.Icons.delete
+                      ]
+                  | None -> emptyText
                   div [ _class "clearfix" ] []
                   br []
                   ul
@@ -258,6 +262,37 @@ let createPost (club: Club) (user: User) (ctx: HttpContext) =
         | Error validationErrors ->
             (form, System.DateTime.Now)
             |> fun (article, published) -> editView ctx club user None article published validationErrors
+
+/// Deleting takes a POST, so links to /nyheter/slett/... land here
+let confirmDelete (club: Club) user name (ctx: HttpContext) =
+    Queries.getArticle ctx.Database club.Id name
+    |> function
+        | None -> NotFound
+        | Some article ->
+            [ mtMain [ _class "mt-main--narrow" ] [
+                  block [] [
+                      h4 [] [
+                          encodedText
+                          <| sprintf "Er du sikker på at du vil slette '%s'?" article.Details.Headline
+                      ]
+                      form [ _action
+                             <| sprintf "/nyheter/slett/%s" (Uri.EscapeDataString name)
+                             _method "POST" ] [
+                          antiforgeryToken ctx
+                          button [ _type "submit"
+                                   _class "btn btn-danger btn-lg" ] [
+                              encodedText "Slett"
+                          ]
+                          a [ _href
+                              <| sprintf "/nyheter/vis/%s" (Uri.EscapeDataString name)
+                              _class "btn btn-default btn-lg" ] [
+                              encodedText "Avbryt"
+                          ]
+                      ]
+                  ]
+              ] ]
+            |> layout club (Some user) (fun o -> { o with Title = "Slett artikkel" }) ctx
+            |> OkResult
 
 let delete (club: Club) name (ctx: HttpContext) =
     Persistence.deleteArticle ctx.Database club.Id name

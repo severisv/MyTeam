@@ -71,7 +71,11 @@ module Pages =
 
                 let selectedYear =
                     match selectedYear with
-                    | None -> Year(years |> List.head)
+                    | None ->
+                        years
+                        |> List.tryHead
+                        |> Option.defaultValue DateTime.Now.Year
+                        |> Year
                     | Some y when y = "total" -> AllYears
                     | Some y when y |> isNumber -> Year <| Number.parse y
                     | Some y -> failwithf "Valgt år kan ikke være %s" y
@@ -149,6 +153,11 @@ module Pages =
                               IsSelected = isSelected })
                         hr []
                         br []
+                        (years.IsEmpty
+                         =? (p [] [
+                                 encodedText "Ingen kamper er registrert ennå."
+                             ],
+                             emptyText))
                         table
                             [ Striped
                               TableProperty.Attribute <| _class "stats-table" ]

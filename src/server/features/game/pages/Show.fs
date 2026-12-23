@@ -105,13 +105,13 @@ let view (club: Club) (user: User option) gameId (ctx: HttpContext) =
                                   |> Option.map (string >> encodedText)
                                   |> Option.defaultValue empty
                               ]
-                              tr [] [
-                                  td [] [ encodedText game.AwayTeam ]
-                                  td [ _class "game-scoreTable--score" ] [
-                                      game.AwayScore
-                                      |> Option.map (string >> encodedText)
-                                      |> Option.defaultValue empty
-                                  ]
+                          ]
+                          tr [] [
+                              td [] [ encodedText game.AwayTeam ]
+                              td [ _class "game-scoreTable--score" ] [
+                                  game.AwayScore
+                                  |> Option.map (string >> encodedText)
+                                  |> Option.defaultValue empty
                               ]
                           ]
                       ]

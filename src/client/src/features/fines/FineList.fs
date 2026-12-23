@@ -140,8 +140,6 @@ let element props children =
                                 ExcludeWhen(not <| props.User.IsInRole [ Role.Botsjef ]) ] [] ]
                         (fines
                          |> List.map (fun fine ->
-                             printf "%O" fine.Comment
-
                              let playerLink =
                                  a [
                                      Href

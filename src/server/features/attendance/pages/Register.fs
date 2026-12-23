@@ -81,8 +81,6 @@ module Register =
                                        ]
                                        encodedText p.Name
                                    ]
-                                   //                   ajaxCheckbox (sprintf "/api/attendance/%O/registrer/%O/victory" selectedEvent.Id p.Id) didWin
-                                   //                       |> withClass "register-trainingVictory"
                                    Client.comp
                                        AutoSync.Checkbox.Element
                                        { Value = didAttend

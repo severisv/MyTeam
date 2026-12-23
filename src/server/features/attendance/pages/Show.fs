@@ -57,7 +57,6 @@ let view (club: Club) (user: User) year (ctx: HttpContext) =
                       !!(Icons.training "Trening")
                       headerSpan [ encodedText " Trening" ]
                   ]
-                  //                 col [ Align Center ] [ !!(Icons.award "Treninger vunnet"); headerSpan [ encodedText " Treningsseiere" ] ]
                   col [ Align Center ] [
                       !!(Icons.game "Kamp")
                       headerSpan [ encodedText " Kamp" ]
@@ -84,7 +83,6 @@ let view (club: Club) (user: User) year (ctx: HttpContext) =
                                                     player.FacebookId ] ]
                              playerLink [ encodedText player.Name ]
                              encodedText <| string attendance.Trainings
-                             //                          encodedText <| string attendance.TrainingVictories
                              encodedText <| string attendance.Games
                              encodedText <| string attendance.NoShows
                          ]))

@@ -47,6 +47,16 @@ type AddOrUpdateTraining =
 let containerId = "training-form"
 
 
+/// The same weekday every week from the first training up to and including the last date
+let weeklyDates (from: DateTime) (until: DateTime) =
+    // Step in local calendar days. Adding to the picker's UTC dates shifts trainings after a DST change.
+    let first = from.ToLocalTime().Date
+    let last = until.ToLocalTime().Date
+
+    Seq.initInfinite (fun week -> first.AddDays(float (7 * week)))
+    |> Seq.takeWhile (fun date -> date <= last)
+    |> Seq.toList
+
 let element =
     FunctionComponent.Of (fun (props: Props) ->
         let state =
@@ -80,10 +90,7 @@ let element =
         let handleRecurringUntilChange from (until: DateTime option) =
             let dates =
                 match (from, until) with
-                | (Some from, Some until) when from < until ->
-                    [ 0 .. (until - from).Days ]
-                    |> List.filter (fun offset -> offset % 7 = 0)
-                    |> List.map (float >> from.AddDays)
+                | (Some from, Some until) when from < until -> weeklyDates from until
                 | _ -> []
 
             recurringState.update (fun form ->

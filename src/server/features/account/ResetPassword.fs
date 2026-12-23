@@ -209,7 +209,7 @@ let confirmView
           ] ]
         |> layout club user (fun o -> { o with Title = "Lag nytt passord" }) ctx
         |> OkResult
-    | _ -> failwithf "Ugyldig passord-nullstilling. Kode: %O  E-post: %O" code email
+    | _ -> failwith "Ugyldig passord-nullstilling: kode eller e-post mangler"
 
 
 
@@ -220,7 +220,7 @@ let confirmPost (club: Club) (user: User option) form (ctx: HttpContext) =
         | Ok form ->
             combine [ <@ form.``E-post`` @>
                       >- [ isRequired; isValidEmail ]
-                      <@ form.Passord @> >- [ isRequired; minLength 6 ]
+                      <@ form.Passord @> >- [ isRequired; minLength 7 ]
                       <@ form.``Bekreft passordet`` @> >- [ isRequired ]
                       <@ form @>
                       >- [ fun name value ->
@@ -239,7 +239,8 @@ let confirmPost (club: Club) (user: User option) form (ctx: HttpContext) =
                         let! account = userManager.FindByNameAsync(form.``E-post``)
 
                         if isNull account then
-                            failwithf "Forsøkte å nullstille passord, men fant ikke brukeren: %O" form
+                            // Don't include the form: it holds the password
+                            failwith "Forsøkte å nullstille passord, men fant ikke brukeren"
 
                         let! result = userManager.ResetPasswordAsync(account, form.Code, form.Passord)
 

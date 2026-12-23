@@ -16,11 +16,13 @@ open Server.Common
 
 let list clubId db = Members.list db clubId |> OkResult
 
-let listCompact clubId (db: Database) =
+/// Public: the game pages use it for names and links
+let listCompact clubId (user: User option) (db: Database) =
     let (ClubId clubId) = clubId
 
     Members.selectMembers (db.Members.Where(fun m -> m.ClubId = clubId))
     |> Seq.toList
+    |> Members.hideFacebookIds user
     |> OkResult
 
 
@@ -50,8 +52,17 @@ let toggleRole clubId id next (ctx: HttpContext) =
 type ToggleTeam = { TeamId: TeamId }
 
 let toggleTeam clubId id (ctx: HttpContext) model =
-    Persistence.toggleTeam ctx.Database clubId id model.TeamId
-    |> OkResult
+    let db = ctx.Database
+    let (ClubId club) = clubId
+    let teamId = model.TeamId
+
+    if db.Members.Any(fun m -> m.Id = id && m.ClubId = club)
+       && db.Teams.Any(fun t -> t.Id = teamId && t.ClubId = club) then
+        Persistence.toggleTeam db clubId id teamId
+        |> Tenant.clearUserCache ctx clubId
+        |> OkResult
+    else
+        NotFound
 
 let add clubId (ctx: HttpContext) model =
 

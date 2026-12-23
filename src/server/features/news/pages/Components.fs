@@ -65,33 +65,6 @@ let articleNav db (club: Club) =
     ]
 
 
-let twitterFeed = div [] []
-    // block [_style "padding-left: 0; padding-right: 0;"] [
-    //     h4 [] [
-    //         i [ _class "fa fa-twitter" ] []
-    //         whitespace
-    //         encodedText "Siste Tweets"
-    //     ]
-    //     a [ 
-    //         _class "twitter-timeline"
-    //         _href """https://twitter.com/WamKam?ref_src=twsrc%5Etfw"""
-    //         attr "data-chrome" "nofooter transparent noheader noborders noscrollbar"
-
-    //         ] [
-    //         encodedText "Tweets av WamKam"
-    //     ]
-    // ]
-
-
-
-let twitterScript =
-    script [
-                _src "https://platform.twitter.com/widgets.js"
-                _charset "utf-8"
-                _async ] []
-
-
-
 let tinyMceScripts =
     let elementId = ".tinymce"
 
@@ -103,6 +76,7 @@ let tinyMceScripts =
               "tinymce.init({
                 height: '480',
                 selector: '%s',
+                license_key: 'gpl',
                 plugins: [
                     'image',
                     'link',

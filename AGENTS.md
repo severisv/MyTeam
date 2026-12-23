@@ -5,7 +5,8 @@ Guide for coding agents working in this repository. Read `README.md` for setup, 
 ## Critical safety rules
 
 - **Local development uses the production database.** There is no dev database. Don't create, edit or delete data in the running app, and don't run migrations, unless the user explicitly asks.
-- **Starting the server applies migrations.** `configureApp` in `src/server/Program.fs` calls `dbContext.Database.Migrate()` on startup. Running `dotnet run` with a new, unmerged migration applies it to production. Don't start the server while a branch has a new migration unless the user asks for it.
+- **Starting the server applies migrations.** `configureApp` in `src/server/Program.fs` calls `dbContext.Database.Migrate()` on startup. Running `dotnet run` with a new, unmerged migration applies it to production. Don't start the server while a branch has a new migration unless the user asks for it. Read-only mode (below) skips migrations.
+- **Run the server in read-only mode when you only need to look.** Use `dotnet run --project src/server --launch-profile server-readonly` (also `server-readonly` in `.claude/launch.json`), or set `ReadOnly=true`. `SaveChanges` then does nothing and returns 0, any other command that isn't a plain read throws, and migrations are skipped (`utils/ReadOnlyDatabase.fs`). The flag is off by default. It guards the app's `ApplicationDbContext`, and `utils/Email.fs` skips sending email. `dotnet ef`, direct SQL connections, Cloudinary uploads and Slack aren't covered. The mode is on if any configuration source sets `ReadOnly` to true. The `server-readonly` profile listens on http://localhost:5080, and the ordinary `server` profile on 5000. The server refuses command-line arguments, so `--ReadOnly=true` doesn't work.
 - **`master` deploys on push** (`.github/workflows/build.yml` → Google Cloud Run). Work on a branch and open a PR.
 - **Always pass `--target` to the build script.** With no target, `build.fs` runs `Deploy`.
 - **Every change must be backward compatible with the latest `master`.** Production runs `master` against the same database as every branch. Prefer additive schema changes (new tables or columns). Don't rename or drop columns or tables, or tighten constraints, in the same release that stops using them.
@@ -126,11 +127,12 @@ Client components are mostly class-style `komponent<Props, State>` (`util/ReactH
 
 ## Verifying changes
 
-There are no automated tests.
+The automated tests in `tests/server.Tests` cover read-only mode and some server behaviour. They use in-memory SQLite and need no database, network or secrets.
 
+- Tests: `dotnet test tests/server.Tests`.
 - Quick check: `dotnet build src/server`. This compiles the shared client code for .NET, too.
 - Full check, the same as CI on branches: `./build.sh --target Publish` (`build.cmd` on Windows). This also runs the Fable and webpack builds, which catch Fable-only errors that `dotnet build` misses.
-- Release builds of `features/table/Refresh.fs` and `features/game/Refresh.fs` fetch sample HTML from fotball.no at compile time (`HtmlProvider`). Debug builds use the local `.html` samples. A Release build can fail without network access.
+- `features/table/Refresh.fs` and `features/game/Refresh.fs` build their `HtmlProvider` types from the local `.html` samples in every configuration, so building needs no network access. The live pages are fetched when the refresh runs.
 - Don't verify by writing data through the running app. It's the production database.
 
 ## Working notes

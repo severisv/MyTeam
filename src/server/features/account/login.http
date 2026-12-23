@@ -1,5 +1,7 @@
 
 
+# The signature below is not valid for your app secret, so the response holds a random id instead of the user id.
+# A valid one is base64url(HMAC-SHA256(payload, Authentication:Facebook:AppSecret)) + "." + payload.
 POST https://localhost:5001/konto/sletting
 Content-Type: application/x-www-form-urlencoded
 

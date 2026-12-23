@@ -24,7 +24,11 @@ let private calculateAverageAge dateTime attendees =
         |> Seq.choose id
         |> Seq.map(fun birthDate -> (dateTime - birthDate).TotalDays / 365.25)
         |> Seq.toList
-    Math.Round((List.sum ages / float ages.Length), 2)
+    // NaN is not valid JSON, so games without any known birth date get 0
+    if ages.IsEmpty then
+        0.0
+    else
+        Math.Round(List.average ages, 2)
 
 let get (club : Domain.Club) (teamName, year) (db : Database) =
     club.Teams
@@ -74,7 +78,15 @@ let get (club : Domain.Club) (teamName, year) (db : Database) =
                  Snittalder = calculateAverageAge dateTime attendees })
         |> Seq.toList
         |> fun games -> 
+            let knownAges =
+                games
+                |> List.map (fun g -> g.Snittalder)
+                |> List.filter (fun age -> age > 0.0)
+
             { Snittalder =
-                  Math.Round((games |> List.sumBy(fun g -> g.Snittalder)) / float games.Length, 1)
+                  if knownAges.IsEmpty then
+                      0.0
+                  else
+                      Math.Round(List.average knownAges, 1)
               Kamper = games }
         |> OkResult

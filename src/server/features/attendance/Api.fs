@@ -23,6 +23,7 @@ let confirmAttendance =
         |> Seq.tryHead
         |> function
             | None -> Unauthorized
+            | Some _ when not (db.Members.Any(fun m -> m.Id = playerId && m.ClubId = clubId)) -> Unauthorized
             | Some eventId ->
                 db.EventAttendances.Where (fun e -> e.EventId = eventId && e.MemberId = playerId)
                 |> Seq.tryHead
@@ -58,6 +59,7 @@ let registerVictory =
         |> Seq.tryHead
         |> function
             | None -> Unauthorized
+            | Some _ when not (db.Members.Any(fun m -> m.Id = playerId && m.ClubId = clubId)) -> Unauthorized
             | Some eventId ->
                 db.EventAttendances.Where(fun e -> e.EventId = eventId && e.MemberId = playerId)
                 |> Seq.tryHead

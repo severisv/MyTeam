@@ -26,7 +26,7 @@ type SignupForm =
 
 let view model (errors: ValidationError list) (club: Club) (user: User option) (ctx: HttpContext) =
 
-    let returnUrl = ctx.TryGetQueryStringValue "returnUrl"
+    let returnUrl = Request.returnUrl ctx
 
     match (ctx.User.Identity.IsAuthenticated, returnUrl) with
     | (true, Some returnUrl) when
@@ -37,10 +37,7 @@ let view model (errors: ValidationError list) (club: Club) (user: User option) (
         Redirect returnUrl
     | (true, _) -> Redirect "/"
     | (_, _) ->
-        let returnUrl =
-            (returnUrl
-             |> Option.map (sprintf "?returnurl=%s")
-             |> Option.defaultValue "")
+        let returnUrl = Request.returnUrlQuery returnUrl
 
 
         let validationMessage name =
@@ -104,7 +101,7 @@ let view model (errors: ValidationError list) (club: Club) (user: User option) (
 
 
 let post (club: Club) (user: User option) form (ctx: HttpContext) =
-    let returnUrl = ctx.TryGetQueryStringValue "returnUrl"
+    let returnUrl = Request.returnUrl ctx
     let logger = Logger.get ctx.RequestServices
 
 
@@ -113,7 +110,7 @@ let post (club: Club) (user: User option) form (ctx: HttpContext) =
         | Ok form ->
             combine [ <@ form.``E-post`` @>
                       >- [ isRequired; isValidEmail ]
-                      <@ form.Passord @> >- [ isRequired; minLength 6 ]
+                      <@ form.Passord @> >- [ isRequired; minLength 7 ]
                       <@ form.``Bekreft passordet`` @> >- [ isRequired ]
                       <@ form @>
                       >- [ fun name value ->

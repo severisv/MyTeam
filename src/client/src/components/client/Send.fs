@@ -61,7 +61,6 @@ let internal handleClick props setState _ =
               props.OnError.Value(ValidationError result)
 
         | (_, _, false) ->
-            printf "%i" res.Status
             failwithf "Received %O from server: %O" res.Status res.StatusText
 
         | (_, _, true) ->

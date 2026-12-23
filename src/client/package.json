@@ -2,18 +2,19 @@
   "private": true,
   "scripts": {
     "postinstall": "dotnet tool restore",
-    "build": "dotnet fable src && webpack --mode production --config ./webpack.prod.js",
+    "build": "dotnet fable src && webpack --mode production --config ./webpack.prod.js && npm run check",
+    "check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON check/verify.mjs",
     "watch": "dotnet fable watch src --run webpack -w --config ./webpack.dev.js"
   },
   "devDependencies": {
-    "webpack": "^5.75.0",
-    "webpack-cli": "^4.10.0",
-    "webpack-dev-server": "^4.11.1"
+    "terser-webpack-plugin": "^5.6.1",
+    "webpack": "^5.114.2",
+    "webpack-cli": "^7.3.3"
   },
   "dependencies": {
-    "date-fns": "^2.28.0",
+    "date-fns": "^4.4.0",
     "react": "^18.3.1",
-    "react-datepicker": "^4.8.0",
+    "react-datepicker": "^9.1.0",
     "react-dom": "^18.3.1"
   }
 }

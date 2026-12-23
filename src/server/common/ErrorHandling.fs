@@ -11,11 +11,7 @@ let errorHandler (ex: Exception) (logger: Microsoft.Extensions.Logging.ILogger) 
     clearResponse
     >=> setStatusCode 500
     >=> fun next ctx ->
-            logger.LogError(
-                EventId(),
-                ex,
-                sprintf "Error in %s: %s . \nReferer: %s" ctx.Request.Method (Request.fullPath ctx) (string ctx.Request.Headers.["Referer"])
-            )
+            logger.LogError(EventId(), ex, "Error in {Request}", Request.describe ctx)
 
             let isDeveloper (user: User) = user.UserId = "severin@sverdvik.no"
 
@@ -74,16 +70,6 @@ let logNotFound next (ctx: HttpContext) =
           |> Seq.exists (ctx.Request.Path |> string |> contains)
           |> not then
         Logger.get ctx.RequestServices
-        |> fun logger ->
-            logger.LogWarning(
-                sprintf
-                    "404: %s Referer: %s  \n %s"
-                    (string ctx.Request.Path)
-                    (string ctx.Request.Headers.["Referer"])
-                    (ctx.Request.Headers
-                     |> Seq.filter (fun kv -> not <| kv.Key.ToLower().Contains "cookie")
-                     |> Seq.map (fun keyValue -> $"%s{keyValue.Key}: %s{string keyValue.Value}")
-                     |> String.concat ",\n  ")
-            )
+        |> fun logger -> logger.LogWarning("404: {Request}", Request.describe ctx)
 
     next ctx

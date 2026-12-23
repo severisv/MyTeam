@@ -85,7 +85,6 @@ let view (club: Club) (user: User option) getPaginationOptions (ctx: HttpContext
       sidebar [] [
           Components.adminMenu user
           Components.articleNav db club
-          Components.twitterFeed
       ] ]
     |> layout
         club
@@ -93,7 +92,6 @@ let view (club: Club) (user: User option) getPaginationOptions (ctx: HttpContext
         (fun o ->
             { o with
                   Title = "Nyheter"
-                  MetaDescription = description |> Option.defaultValue ""
-                  Scripts = [ Components.twitterScript ] })
+                  MetaDescription = description |> Option.defaultValue "" })
         ctx
     |> OkResult

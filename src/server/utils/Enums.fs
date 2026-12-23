@@ -26,13 +26,6 @@ let parse<'T> (value: string) =
     with :? ArgumentException -> 
         failwithf "Ugyldig verdi for Enum %s: '%s'" typeof<'T>.FullName value
 
-let toNullableInt (v : Option<'T> when 'T :> Enum) =
-    match v with
-    | Some x when Enum.IsDefined(typeof<'T>, x) -> 
-        Nullable(LanguagePrimitives.EnumToValue(x))
-    | _ -> Nullable()
-
-
 let fromString<'a> (s:string) =
     match FSharpType.GetUnionCases typeof<'a> |> Array.filter (fun case -> case.Name.ToLowerInvariant() = s.ToLowerInvariant()) with
     |[|case|] -> FSharpValue.MakeUnion(case,[||]) :?> 'a

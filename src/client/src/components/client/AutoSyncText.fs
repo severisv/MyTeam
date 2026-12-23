@@ -38,11 +38,12 @@ let Element (props: Props) =
           IsTouched = false
           IsPosting = false }
 #if FABLE_COMPILER
-    let mutable timeout = Browser.Dom.window.setTimeout (ignore, 0, [])
+    // A ref survives re-renders, so a pending save can still be cancelled after one
+    let timeout = React.useRef 0.0
 
     let debounce fn wait =
-        Browser.Dom.window.clearTimeout timeout
-        timeout <- Browser.Dom.window.setTimeout (fn, wait, [])
+        Browser.Dom.window.clearTimeout timeout.current
+        timeout.current <- Browser.Dom.window.setTimeout (fn, wait, [])
 
 
     let (state, setState) = React.useState initialState

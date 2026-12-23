@@ -29,6 +29,21 @@ let listRemedyRates (club: Club) (db: Database) =
 let add (club: Club) (ctx: HttpContext) (model: AddFine) =
     let db = ctx.Database
     let (ClubId clubId) = club.Id
+    let rateExists =
+        query {
+            for rate in db.RemedyRates do
+                where (
+                    rate.Id = model.RateId
+                    && rate.ClubId = clubId
+                    && rate.IsDeleted = false
+                )
+
+                select rate.Id
+        }
+        |> Seq.toList
+        |> List.isEmpty
+        |> not
+
     query {
         for memb in db.Members do
             where (clubId = memb.ClubId && memb.Id = model.MemberId)
@@ -37,7 +52,7 @@ let add (club: Club) (ctx: HttpContext) (model: AddFine) =
     |> Seq.toList
     |> List.tryHead
     |> function
-    | Some _ ->
+    | Some _ when rateExists ->
         let fine =
             Fine
                 (MemberId = model.MemberId,
@@ -50,7 +65,7 @@ let add (club: Club) (ctx: HttpContext) (model: AddFine) =
         db.Fines.Add(fine) |> ignore
         db.SaveChanges() |> ignore
         OkResult { model with Id = Some fine.Id }
-    | None -> Unauthorized
+    | _ -> Unauthorized
 
 let delete (club: Club) fineId (db: Database) =
     let (ClubId clubId) = club.Id
@@ -83,7 +98,12 @@ let updateRemedyRate (club: Club) (ctx: HttpContext) (model: RemedyRate) =
     let (ClubId clubId) = club.Id
     query {
         for rate in db.RemedyRates do
-            where (rate.Id = model.Id && rate.ClubId = clubId)
+            where (
+                rate.Id = model.Id
+                && rate.ClubId = clubId
+                && rate.IsDeleted = false
+            )
+
             select rate
     }
     |> Seq.tryHead
@@ -109,7 +129,8 @@ let deleteRemedyRate (club: Club) fineId (db: Database) =
     |> function
     | None -> NotFound
     | Some rate ->
-        db.RemedyRates.Remove(rate) |> ignore
+        // Soft delete: a hard delete cascades to every fine given on the rate
+        rate.IsDeleted <- true
         db.SaveChanges() |> ignore
         OkResult()
 
@@ -167,7 +188,10 @@ let setPaymentInformation (club: Club) (ctx: HttpContext) (model: StringPayload)
                 select pi
         }
         |> Seq.tryHead
-        |> Option.defaultValue (PaymentInformation(ClubId = clubId))
+        |> Option.defaultWith (fun () ->
+            let created = PaymentInformation(ClubId = clubId)
+            db.PaymentInformation.Add(created) |> ignore
+            created)
 
     paymentInformation.Info <- model.Value
     db.SaveChanges() |> ignore

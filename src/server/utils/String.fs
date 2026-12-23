@@ -32,9 +32,6 @@ module StringExtensions =
             rgx.Replace(str, replaceWith)        
 
 
-        let nullCheck s = 
-            if Strings.hasValue s then s else ""
-                        
         let truncate length (str: string) =
             if str.Length > length then str.Substring(0, length)
             else str

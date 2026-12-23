@@ -53,7 +53,7 @@ module Image =
     let getArticle options (getProps : GetProps) url =
         let defaultArticle options getProps =
             let imageUrl =
-                if Strings.hasValue options.DefaultMember then options.DefaultMember
+                if Strings.hasValue options.DefaultArticle then options.DefaultArticle
                 else "image/upload/v1448309373/article_default_hnwnxo.jpg"
             get options getProps imageUrl
         match url with

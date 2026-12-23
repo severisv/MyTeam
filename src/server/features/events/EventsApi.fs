@@ -73,9 +73,6 @@ let internal updateAttendance clubId (user: User) eventId (ctx: HttpContext) upd
 
 let signup clubId (user: User) eventId (ctx: HttpContext) (model: Signup) =
     updateAttendance clubId user eventId ctx (fun ea -> ea.IsAttending <- Nullable model.IsAttending)
-    |> HttpResult.map (fun result ->
-        Notifications.clearCacheForUser ctx clubId user
-        result)
 
 let signupMessage clubId (user: User) eventId (ctx: HttpContext) (model: StringPayload) =
     updateAttendance clubId user eventId ctx (fun ea -> ea.SignupMessage <- model.Value)
@@ -149,7 +146,11 @@ let listEvents (club: Club) (user: User) period (db: Database) =
              let year =
                  query {
                      for event in db.Events do
-                         where (event.DateTime < inTwoHours)
+                         where (
+                             event.ClubId = clubId
+                             && event.DateTime < inTwoHours
+                         )
+
                          sortByDescending event.DateTime.Year
                          take 1
                          select event.DateTime.Year

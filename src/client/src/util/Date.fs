@@ -65,5 +65,5 @@ let tryParseTime timeString =
                                         >= 0
                                         && hours <= 23
                                         && minutes >= 0
-                                        && minutes <= 60 -> TimeSpan(hours, minutes, 0) |> Some
+                                        && minutes <= 59 -> TimeSpan(hours, minutes, 0) |> Some
     | _ -> None
