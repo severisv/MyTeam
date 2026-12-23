@@ -1,7 +1,7 @@
 // Cases run twice by verify.mjs: against the source and against the minified bundle.
 // `m` holds the module namespaces. Each case returns any value; the two results must be equal.
 
-export function run(m) {
+export async function run(m) {
     const results = [];
     const { List, Array: Arr, Seq, Map: FMap, Set: FSet, String: Str, Date: FDate, Util, Reflection } = m;
 
@@ -13,6 +13,20 @@ export function run(m) {
             else results.push({ name, value });
         } catch (e) {
             results.push({ name, value: `throws ${e.message}`, error: true });
+        }
+    };
+
+    // As `test`, for cases that return a promise. The console is silenced, as failed saves are logged.
+    const testAsync = async (name, fn, expected) => {
+        const log = console.error;
+        console.error = () => {};
+        try {
+            const value = await fn();
+            test(name, () => value, expected);
+        } catch (e) {
+            results.push({ name, value: `throws ${e.message}`, error: true });
+        } finally {
+            console.error = log;
         }
     };
 
@@ -131,12 +145,13 @@ export function run(m) {
     const invalid = "Kunne ikke lagre. Sjekk at feltene er riktig utfylt.";
     const serverError = "Noe gikk galt på serveren. Prøv igjen senere.";
     const noAccess = "Du har ikke tilgang til å gjøre dette.";
+    const loggedOut = "Du er logget ut. Logg inn på nytt og prøv igjen.";
     for (const [name, status, body, expected] of [
         ["validation", 400, '[{"Name":"a","Errors":["Kort kan ikke ha assist"]}]', "Kort kan ikke ha assist"],
         ["validation camelCase", 400, '[{"name":"a","errors":["Én","To"]},{"name":"b","errors":["Én"]}]', "Én. To"],
         ["validation empty", 400, "[]", invalid],
         ["400 without validation errors", 400, "System.Exception: secret", invalid],
-        ["401", 401, "", noAccess],
+        ["401", 401, "", loggedOut],
         ["403", 403, '"Ingen tilgang"', noAccess],
         ["404", 404, '"404"', "Fant ikke det du prøvde å endre. Last siden på nytt."],
         ["500 hides exception", 500, '["secret message","System.Exception: secret"]', serverError],
@@ -223,6 +238,86 @@ export function run(m) {
             });
         }
     }
+
+    // Only a confirmed save counts as one
+    const save = m["util/Save"];
+    const response = (status, body = "", extra = {}) => ({
+        status,
+        ok: status >= 200 && status < 300,
+        statusText: "",
+        redirected: false,
+        url: "https://x.test/api/thing",
+        text: () => Promise.resolve(body),
+        ...extra
+    });
+    const outcome = result =>
+        result.tag === 0 ? "saved" : [result.fields[0].Status, result.fields[0].Message];
+    const noConnection = "Fikk ikke kontakt med serveren. Sjekk nettforbindelsen og prøv igjen.";
+    const loginPage = { redirected: true, url: "https://x.test/konto/innlogging?returnUrl=%2Fapi" };
+
+    for (const [name, send, expected] of [
+        ["ok", () => Promise.resolve(response(200)), "saved"],
+        ["login redirect", () => Promise.resolve(response(200, "<html>", loginPage)), [200, loggedOut]],
+        ["401", () => Promise.resolve(response(401)), [401, loggedOut]],
+        ["403", () => Promise.resolve(response(403)), [403, noAccess]],
+        ["400", () => Promise.resolve(response(400, '[{"Name":"a","Errors":["Kort kan ikke ha assist"]}]')), [400, "Kort kan ikke ha assist"]],
+        ["500", () => Promise.resolve(response(500, "secret")), [500, "Noe gikk galt på serveren. Prøv igjen senere."]],
+        ["no network", () => Promise.reject(new TypeError("Failed to fetch")), [0, noConnection]],
+        ["payload that can't be sent", () => { throw new Error("encode"); }, [0, "Noe gikk galt. Prøv igjen."]]
+    ])
+        await testAsync(`Save.run ${name}`, async () => outcome(await save.run(send)), expected);
+
+    // Saves of one thing are sent in order, and a late answer says it is no longer the latest
+    const member = prefix => save[Object.keys(save).find(n => n.startsWith(prefix))];
+    const settle = () => new Promise(resolve => setTimeout(resolve, 5));
+    const scripted = () => {
+        const sent = [];
+        const request = name => () => new Promise(resolve => sent.push({ name, answer: status => resolve(response(status)) }));
+        return { sent, request };
+    };
+
+    await testAsync("Save.Queue.Replace", async () => {
+        const queue = member("Queue_$ctor")();
+        const { sent, request } = scripted();
+        const seen = [];
+        const replace = name =>
+            member("Queue__Replace")(queue, request(name), (result, isLatest) => seen.push([name, result.tag === 0, isLatest]));
+        replace("first");
+        await settle();
+        replace("second");
+        replace("third");
+        await settle();
+        const whileFirstPending = sent.map(s => s.name);
+        sent[0].answer(200);
+        await settle();
+        sent[1].answer(500);
+        await settle();
+        return [whileFirstPending, sent.map(s => s.name), seen];
+    }, [["first"], ["first", "third"], [["first", true, false], ["third", false, true]]]);
+
+    await testAsync("Save.Queue.Add", async () => {
+        const queue = member("Queue_$ctor")();
+        const { sent, request } = scripted();
+        const seen = [];
+        for (const name of ["first", "second"])
+            member("Queue__Add")(queue, request(name), result => seen.push([name, result.tag === 0]));
+        await settle();
+        const whileFirstPending = sent.map(s => s.name);
+        sent[0].answer(500);
+        await settle();
+        sent[1].answer(200);
+        await settle();
+        return [whileFirstPending, seen];
+    }, [["first"], [["first", false], ["second", true]]]);
+
+    // What the user sees when something was not saved
+    const status = m["components/client/SaveStatus"];
+    test("SaveStatus.fieldError", () => [
+        render(status.fieldError("", () => {}, loggedOut)),
+        render(status.fieldError("", undefined, noAccess)),
+        status.fieldError("", undefined, undefined) === null || render(status.fieldError("", undefined, undefined)) === ""
+    ]);
+    test("SaveStatus.banner", () => render(status.banner("Navn", noConnection, "Lukk", () => {})));
 
     // Tables: each cell must get its own column's attributes
     const tables = m["components/Tables"];

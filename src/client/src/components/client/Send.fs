@@ -8,6 +8,7 @@ open Shared.Components
 open Shared
 open Shared.Components.Base
 open Client.Util
+open Client.Components
 open Shared.Util
 open Shared.Util.ReactHelpers
 
@@ -52,33 +53,20 @@ let internal handleClick props setState _ =
         props.OnError |> Option.iter (fun onError -> onError sendError)
 
     promise {
-        // GlobalFetch resolves for every status, so this is only rejected without a connection
         let! response =
-            (match props.Endpoint with
-             | Post(url, payload) ->
-                 Http.send HttpMethod.POST url (payload |> Option.defaultValue (fun () -> "{}")) []
-             | Put(url, payload) -> Http.send HttpMethod.PUT url (payload |> Option.defaultValue (fun () -> "")) []
-             | Delete url -> GlobalFetch.fetch (RequestInfo.Url url, requestProps [ Method HttpMethod.DELETE ]))
-            |> Promise.result
+            Save.run (fun () ->
+                match props.Endpoint with
+                | Post(url, payload) -> Http.send HttpMethod.POST url (payload |> Option.defaultValue (fun () -> "{}")) []
+                | Put(url, payload) -> Http.send HttpMethod.PUT url (payload |> Option.defaultValue (fun () -> "")) []
+                | Delete url -> GlobalFetch.fetch (RequestInfo.Url url, requestProps [ Method HttpMethod.DELETE ]))
 
         match response with
-        | Result.Error e ->
-            Dom.console.error (sprintf "%O" e)
-            fail SaveError.noConnection (Exception SaveError.noConnection)
-
-        | Result.Ok res when SaveError.isLoginRedirect res.Redirected res.Url ->
-            fail SaveError.loggedOut (Exception SaveError.loggedOut)
-
-        | Result.Ok res when not res.Ok ->
-            Dom.console.error (sprintf "Received %i from server: %s" res.Status res.StatusText)
-            let! body = res.text ()
-            let message = SaveError.describe res.Status body
-
-            match (res.Status, SaveError.validationErrors body, props.OnError) with
-            | (400, (_ :: _ as errors), Some onError) ->
+        | Result.Error failure ->
+            match (failure.Errors, props.OnError) with
+            | (_ :: _ as errors, Some onError) ->
                 setState (fun _ _ -> Default)
                 onError (ValidationError errors)
-            | _ -> fail message (Exception message)
+            | _ -> fail failure.Message (Exception failure.Message)
 
         | Result.Ok res ->
             match props.OnSubmit with
@@ -100,7 +88,7 @@ let errorMessage showText (message: string) =
            Role "alert" ] [
         Labels.error
         (if showText then
-             span [ Class "send-error__text" ] [ str message ]
+             span [ Class "send-error__text" ] [ SaveStatus.reason message ]
          else
              empty)
     ]

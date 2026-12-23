@@ -1,6 +1,7 @@
 module Client.Components.AutoSync.Checkbox
 
 open Client.Util
+open Client.Components
 open Fable.React
 open Fable.React.Props
 open Fable.Import
@@ -11,7 +12,8 @@ open Shared.Components.Base
 open Feliz
 open Shared.Util
 
-type State = { CurrentValue: bool; Error: bool }
+/// `Saved` is what the box shows: the last value the server has confirmed
+type State = { Saved: bool; Error: string option }
 
 type Props =
     { Value: bool
@@ -23,41 +25,39 @@ let internal componentId = "checkbox-auto-sync"
 [<ReactComponent>]
 let Element (props: Props) =
 
-    let initialState =
-        { CurrentValue = props.Value
-          Error = false }
+    let initialState = { Saved = props.Value; Error = None }
 
 #if FABLE_COMPILER
     let (state, setState) = React.useState initialState
+    let queue = React.useRef (Save.Queue())
+    let saved = React.useRef props.Value
 
     let onChange value =
         props.OnChange
         |> Option.iter (fun onChange -> onChange value)
 
-    let handleChange isSelected =
+    let handleChange (isSelected: bool) =
 
         onChange isSelected
-        setState ({ state with Error = false })
+        setState { Saved = saved.current; Error = None }
 
-        promise {
-            let! res = Http.sendRecord HttpMethod.POST props.Url { value = isSelected } []
+        queue.current.Replace(
+            (fun () -> Http.sendRecord HttpMethod.POST props.Url { value = isSelected } []),
+            fun result isLatest ->
+                match result with
+                | Result.Ok _ -> saved.current <- isSelected
+                | Result.Error _ -> ()
 
-            if not res.Ok then
-                failwithf "Received %O from server: %O" res.Status res.StatusText
+                if isLatest then
+                    setState
+                        { Saved = saved.current
+                          Error =
+                            match result with
+                            | Result.Ok _ -> None
+                            | Result.Error failure -> Some failure.Message }
 
-            setState (
-                { state with
-                    CurrentValue = isSelected
-                    Error = false }
-            )
-
-            onChange isSelected
-        }
-        |> Promise.catch (fun e ->
-            Browser.Dom.console.error (sprintf "%O" e)
-            setState ({ state with Error = true })
-            onChange state.CurrentValue)
-        |> Promise.start
+                    onChange saved.current
+        )
 #else
     let state = initialState
     let handleChange _ = ()
@@ -67,13 +67,10 @@ let Element (props: Props) =
         input [
             Class "form-control"
             Type "checkbox"
-            Checked state.CurrentValue
+            Checked state.Saved
             OnChange(fun input -> handleChange input.Checked)
         ]
-        (if state.Error then
-             Labels.error
-         else
-             empty)
+        SaveStatus.fieldError "save-error--floating" None state.Error
     ]
 
 ReactHelpers.hydrateComponent componentId Thoth.Json.Decode.Auto.fromString<Props> Element

@@ -10,6 +10,7 @@ open Shared.Domain.Members
 open Shared.Components
 open Shared.Components.Forms
 open Client.Util
+open Client.Components
 open Client.Features.Games.Common
 open Fetch
 open Fable.React.Props
@@ -40,26 +41,40 @@ type GameEventForm =
 [<ReactComponent>]
 let EditGameEvents (props: Props) =
 
-    let (events, setEvents) = React.useState<List<GameEvent> option> (None)
+    let (events, updateEvents) = React.useStateWithUpdater<List<GameEvent> option> (None)
 
 
-    let (squad, setSquad) = React.useState<List<Member> option> (None)
+    let (squad, updateSquad) = React.useStateWithUpdater<List<Member> option> (None)
 
     let (allPlayers, setAllPlayers) = React.useState<List<Member> option> (None)
+
+    let (notSaved, setNotSaved) = React.useState<string option> None
+    let saves = React.useRef (Save.Queue())
+
+    // Sends a change, and shows it only when the server has saved it
+    let saveChange request (onSaved: Response -> unit) =
+        setNotSaved None
+
+        saves.current.Add(
+            request,
+            function
+            | Result.Ok res -> onSaved res
+            | Result.Error failure -> setNotSaved (Some failure.Message)
+        )
 
 
     let fetchEvents () =
         Http.get
             $"/api/games/{props.GameId}/events"
             Decode.Auto.fromString<GameEvent list>
-            { OnSuccess = Some >> setEvents
+            { OnSuccess = fun result -> updateEvents (fun _ -> Some result)
               OnError = printf "%O" }
 
     let fetchSquad () =
         Http.get
             $"/api/games/{props.GameId}/squad"
             Decode.Auto.fromString<Member list>
-            { OnSuccess = Some >> setSquad
+            { OnSuccess = fun result -> updateSquad (fun _ -> Some result)
               OnError = printf "%O" }
 
     let fetchAllPlayers () =
@@ -75,57 +90,38 @@ let EditGameEvents (props: Props) =
 
 
 
-    let togglePlayer (player: Member) (addOrRemove: AddOrRemove) _ =
-        match squad with
-        | Some squad ->
-            let value =
-                match addOrRemove with
-                | Add -> true
-                | Remove -> false
+    let togglePlayer (player: Member) (addOrRemove: AddOrRemove) onSaved =
+        let value =
+            match addOrRemove with
+            | Add -> true
+            | Remove -> false
 
-            promise {
-                let! res = Http.sendRecord HttpMethod.POST $"/api/games/{props.GameId}/squad/select/{player.Id}" {| value = value |} []
+        saveChange
+            (fun () -> Http.sendRecord HttpMethod.POST $"/api/games/{props.GameId}/squad/select/{player.Id}" {| value = value |} [])
+            (fun _ ->
+                updateSquad (
+                    Option.map (fun squad ->
+                        let others = squad |> List.filter (fun p -> p.Id <> player.Id)
 
-                if not res.Ok then
-                    failwithf "Received %O from server: %O" res.Status res.StatusText
+                        match addOrRemove with
+                        | Remove -> others
+                        | Add -> (others @ [ player ]) |> List.sortByDescending (fun p -> p.FirstName))
+                )
 
-                let result =
-                    match addOrRemove with
-                    | Remove -> squad |> List.filter (fun p -> p.Id <> player.Id)
-                    | Add ->
-                        (squad @ [ player ])
-                        |> List.sortByDescending (fun p -> p.FirstName)
-
-                setSquad (Some result)
-            }
-            |> Promise.catch (fun e -> Browser.Dom.console.error (sprintf "%O" e))
-            |> Promise.start
-
-        | None -> ()
+                onSaved ())
 
     let (playerToAdd, setPlayerToAdd) = React.useState<string option> (None)
 
     let addPlayer =
         function
-        | Some player ->
-            togglePlayer player Add ()
-            setPlayerToAdd None
+        // The choice is kept until it is saved, so that it can be tried again
+        | Some player -> togglePlayer player Add (fun () -> setPlayerToAdd None)
         | None -> ()
 
     let removeEvent (e: GameEvent) _ =
-        promise {
-            let! res = Http.sendRecord HttpMethod.POST $"/api/games/{props.GameId}/events/{e.Id}/delete" {|  |} []
-
-            if not res.Ok then
-                failwithf "Received %O from server: %O" res.Status res.StatusText
-
-            setEvents (
-                events
-                |> Option.map (fun events -> events |> List.filter (fun p -> p.Id <> e.Id))
-            )
-        }
-        |> Promise.catch (fun e -> Browser.Dom.console.error (sprintf "%O" e))
-        |> Promise.start
+        saveChange
+            (fun () -> Http.sendRecord HttpMethod.POST $"/api/games/{props.GameId}/events/{e.Id}/delete" {|  |} [])
+            (fun _ -> updateEvents (Option.map (List.filter (fun p -> p.Id <> e.Id))))
 
     let defaultGameEvent =
         { AssistedById = None
@@ -150,29 +146,21 @@ let EditGameEvents (props: Props) =
                          |> Option.map (fun p -> p.Id)) }
             | _ -> gameEventToAdd
 
-        promise {
-            let! res = Http.sendRecord HttpMethod.POST $"/api/games/{props.GameId}/events" gameEventToAdd []
+        saveChange
+            (fun () -> Http.sendRecord HttpMethod.POST $"/api/games/{props.GameId}/events" gameEventToAdd [])
+            (fun res ->
+                setGameEventToAdd defaultGameEvent
 
-
-            if not res.Ok then
-                failwithf "Received %O from server: %O" res.Status res.StatusText
-
-            let! text = res.text ()
-
-            let ge =
-                match Decode.Auto.fromString<GameEvent> text with
-                | Ok ge -> ge
-                | _ -> failwithf "Could not decode %O" text
-
-            setEvents (
-                events
-                |> Option.map (fun events -> events @ [ ge ])
-            )
-
-            setGameEventToAdd defaultGameEvent
-        }
-        |> Promise.catch (fun e -> Browser.Dom.console.error (sprintf "%O" e))
-        |> Promise.start
+                res.text ()
+                |> Promise.map (fun text ->
+                    match Decode.Auto.fromString<GameEvent> text with
+                    | Ok ge -> updateEvents (Option.map (fun events -> events @ [ ge ]))
+                    // Saved, but the answer could not be read
+                    | Error _ -> fetchEvents ())
+                |> Promise.catch (fun e ->
+                    Browser.Dom.console.error (sprintf "%O" e)
+                    fetchEvents ())
+                |> Promise.start)
 
     match allPlayers with
     | Some allPlayers ->
@@ -321,7 +309,7 @@ let EditGameEvents (props: Props) =
                                                          Html.a [
                                                              prop.className "link link--red"
                                                              prop.style [ style.marginLeft 20 ]
-                                                             prop.onClick <| togglePlayer p Remove
+                                                             prop.onClick <| fun _ -> togglePlayer p Remove ignore
                                                              prop.children [ Icons.remove ]
                                                          ]
                                                      ]
@@ -362,6 +350,9 @@ let EditGameEvents (props: Props) =
                          | None -> Icons.spinner)
                     ]
                 ]
+                (match notSaved with
+                 | Some message -> SaveStatus.banner None message "Lukk" (fun () -> setNotSaved None)
+                 | None -> Html.none)
             ]
         ]
     | None -> Html.text ""

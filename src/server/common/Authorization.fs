@@ -8,7 +8,11 @@ open Server.Common
 
 let accessDenied =
     fun next (ctx: HttpContext) ->
-        (if not ctx.User.Identity.IsAuthenticated then
+        // Scripts calling the API would follow a redirect to the login page and see it answer 200, as if it had worked
+        (if not ctx.User.Identity.IsAuthenticated
+            && ctx.Request.Path.StartsWithSegments(Microsoft.AspNetCore.Http.PathString "/api") then
+             setStatusCode 401 >=> text "Ikke innlogget"
+         elif not ctx.User.Identity.IsAuthenticated then
              redirectTo false
              <| sprintf "/konto/innlogging?returnUrl=%s" (System.Uri.EscapeDataString(Request.fullPath ctx))
          else

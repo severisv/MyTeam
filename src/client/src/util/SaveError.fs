@@ -43,7 +43,7 @@ let describe (status: int) (body: string) =
         |> function
             | [] -> "Kunne ikke lagre. Sjekk at feltene er riktig utfylt."
             | messages -> String.concat ". " messages
-    | 401
+    | 401 -> loggedOut
     | 403 -> "Du har ikke tilgang til å gjøre dette."
     | 404 -> "Fant ikke det du prøvde å endre. Last siden på nytt."
     | status when status >= 500 -> "Noe gikk galt på serveren. Prøv igjen senere."

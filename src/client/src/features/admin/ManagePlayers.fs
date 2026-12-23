@@ -9,6 +9,7 @@ open Shared.Domain
 open Shared.Domain.Members
 open Shared.Components
 open Client.Util
+open Client.Components
 open Shared.Components.Tables
 open Shared.Components.Labels
 open Shared.Image
@@ -29,65 +30,81 @@ type Props =
 [<ReactComponent>]
 let ManagePlayers (props: Props) =
 
-    let (members, setMembers) = React.useState (props.Members)
+    let (members, updateMembers) = React.useStateWithUpdater (props.Members)
     let (showSluttet, setShowSluttet) = React.useState false
+    let (notSaved, setNotSaved) = React.useState<(string * string) option> None
+
+    // Team and role buttons are toggles, so each click is sent
+    let toggles = React.useRef (Save.Queue())
+
+    // A status is a whole value. Its queue and the last status the server confirmed, per player
+    let statuses =
+        React.useRef (System.Collections.Generic.Dictionary<Guid, Save.Queue * PlayerStatus ref>())
+
+    let updateMember playerId fn =
+        updateMembers (List.mapWhen (fun m -> m.Details.Id = playerId) fn)
+
+    let showFailure playerId (failure: Save.Failure) =
+        let name =
+            props.Members
+            |> List.tryFind (fun m -> m.Details.Id = playerId)
+            |> Option.map (fun m -> m.Details.FullName)
+            |> Option.defaultValue ""
+
+        setNotSaved (Some(name, failure.Message))
+
+    // Shows the change at once, and undoes it if it is not saved. A toggle undoes itself.
+    let toggle playerId change request =
+        updateMember playerId change
+
+        toggles.current.Add(
+            request,
+            function
+            | Result.Ok _ -> ()
+            | Result.Error failure ->
+                updateMember playerId change
+                showFailure playerId failure
+        )
 
     let toggleTeam playerId teamId _ =
-        promise {
-            setMembers (
-                members
-                |> List.mapWhen (fun m -> m.Details.Id = playerId) (fun m -> { m with Teams = m.Teams |> List.toggle teamId })
-            )
-
-            let! res = Http.sendRecord HttpMethod.PUT $"api/members/{playerId}/toggleteam" {| TeamId = teamId |} []
-
-            if not res.Ok then
-                setMembers members
-                failwithf "Received %O from server: %O" res.Status res.StatusText
-
-            ()
-        }
-        |> Promise.catch (fun e -> Browser.Dom.console.error (sprintf "%O" e))
-        |> Promise.start
-
+        toggle
+            playerId
+            (fun m -> { m with Teams = m.Teams |> List.toggle teamId })
+            (fun () -> Http.sendRecord HttpMethod.PUT $"api/members/{playerId}/toggleteam" {| TeamId = teamId |} [])
 
     let toggleRole playerId role _ =
-        promise {
-            setMembers (
-                members
-                |> List.mapWhen (fun m -> m.Details.Id = playerId) (fun m -> { m with Roles = m.Roles |> List.toggle role })
-            )
-
-            let! res = Http.sendRecord HttpMethod.PUT $"api/members/{playerId}/togglerole" {| Role = role |} []
-
-            if not res.Ok then
-                setMembers members
-
-                failwithf "Received %O from server: %O" res.Status res.StatusText
-
-            ()
-        }
-        |> Promise.catch (fun e -> Browser.Dom.console.error (sprintf "%O" e))
-        |> Promise.start
-
+        toggle
+            playerId
+            (fun m -> { m with Roles = m.Roles |> List.toggle role })
+            (fun () -> Http.sendRecord HttpMethod.PUT $"api/members/{playerId}/togglerole" {| Role = role |} [])
 
     let setStatus playerId status _ =
-        promise {
-            setMembers (
-                members
-                |> List.mapWhen (fun m -> m.Details.Id = playerId) (fun m -> { m with Details = { m.Details with Status = status } })
-            )
+        let show status =
+            updateMember playerId (fun m -> { m with Details = { m.Details with Status = status } })
 
-            let! res = Http.sendRecord HttpMethod.PUT $"api/members/{playerId}/status" {| Status = status |} []
+        let (queue, confirmed) =
+            match statuses.current.TryGetValue playerId with
+            | (true, entry) -> entry
+            | _ ->
+                let current =
+                    members |> List.find (fun m -> m.Details.Id = playerId)
 
-            if not res.Ok then
-                setMembers members
-                failwithf "Received %O from server: %O" res.Status res.StatusText
+                let entry = (Save.Queue(), ref current.Details.Status)
+                statuses.current.[playerId] <- entry
+                entry
 
-            ()
-        }
-        |> Promise.catch (fun e -> Browser.Dom.console.error (sprintf "%O" e))
-        |> Promise.start
+        show status
+
+        queue.Replace(
+            (fun () -> Http.sendRecord HttpMethod.PUT $"api/members/{playerId}/status" {| Status = status |} []),
+            fun result isLatest ->
+                match result with
+                | Result.Ok _ -> confirmed.Value <- status
+                | Result.Error failure ->
+                    if isLatest then
+                        show confirmed.Value
+                        showFailure playerId failure
+        )
 
 
     members
@@ -266,7 +283,13 @@ let ManagePlayers (props: Props) =
 
                 ]
         ])
-    |> Html.div
+    |> fun sections ->
+        Html.div (
+            sections
+            @ [ match notSaved with
+                | Some (name, message) -> SaveStatus.banner (Some name) message "Lukk" (fun () -> setNotSaved None)
+                | None -> Html.none ]
+        )
 
 
 ReactHelpers.render2 Decode.Auto.fromString<Props> containerId ManagePlayers

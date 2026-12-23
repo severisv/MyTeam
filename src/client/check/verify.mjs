@@ -59,7 +59,8 @@ async function bundle(files, exported, configFile, outDir) {
             imports.push(`import * as m${i} from ${from};`);
             return `${JSON.stringify(name)}: m${i}`;
         }
-        const names = Object.keys(exported[name]).filter(n => !n.includes("__"));
+        // util/Save's cases call its queue's methods
+        const names = Object.keys(exported[name]).filter(n => name === "util/Save" || !n.includes("__"));
         imports.push(`import { ${names.map(n => `${n} as m${i}_${n}`).join(", ")} } from ${from};`);
         return `${JSON.stringify(name)}: { ${names.map(n => `${n}: m${i}_${n}`).join(", ")} }`;
     });
@@ -97,8 +98,8 @@ let failed = true;
 try {
     const files = modules();
     const source = await unbundled(files);
-    const expected = run(source);
-    const actual = run(await bundle(files, source, path.resolve(clientDir, process.argv[2] ?? "webpack.prod.js"), outDir));
+    const expected = await run(source);
+    const actual = await run(await bundle(files, source, path.resolve(clientDir, process.argv[2] ?? "webpack.prod.js"), outDir));
 
     const broken = expected.filter(c => c.error);
     const different = expected.filter((c, i) => c.value !== actual[i]?.value);

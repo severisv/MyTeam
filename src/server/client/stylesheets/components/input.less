@@ -227,3 +227,80 @@ td .send-error {
     border-radius: 4px;
   }
 }
+
+// Auto-saving fields. The icon stays on the field when the reason it was not saved is shown below
+.input-field {
+  position: relative;
+}
+
+.save-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: normal;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  color: @validation-red;
+}
+
+.save-error__login,
+.save-error__action {
+  margin-left: .5em;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+button.save-error__action {
+  padding: 0;
+  vertical-align: baseline;
+  font-size: inherit;
+}
+
+// Beside a checkbox the reason floats, so that rows and columns keep their size.
+// It is to the left, so that the other checkboxes in the column can still be ticked
+.save-error--floating {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  transform: translateY(-50%);
+  z-index: 10;
+  width: 17em;
+  margin: 0;
+  padding: .5em .75em;
+  background: @white;
+  border: 1px solid @validation-red;
+  border-radius: 4px;
+}
+
+.table-edit .save-error--floating {
+  position: static;
+  transform: none;
+  width: auto;
+  margin-top: 4px;
+}
+
+// For changes that are not tied to one field. In view wherever the page is scrolled
+.save-banner {
+  position: fixed;
+  // Measured from the screen, as a wide table can make the page wider than a phone
+  left: ~"max(8px, calc(50vw - 20em))";
+  width: ~"min(40em, calc(100vw - 16px))";
+  bottom: 8px;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  padding: .75em 1em;
+  background: @white;
+  border: 2px solid @validation-red;
+  border-radius: 4px;
+  box-shadow: 0 2px 10px fade(@black, 25);
+  color: @validation-red;
+
+  button.save-error__action {
+    flex-shrink: 0;
+    margin: 0;
+  }
+}

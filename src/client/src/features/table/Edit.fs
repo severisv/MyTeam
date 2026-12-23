@@ -98,7 +98,7 @@ type EditTable(props) =
 
                                 formRow [ str "Oppdater tabell automatisk" ] [
                                     Checkbox.Element
-                                        { Value = props.AutoUpdateTable
+                                        { Value = state.AutoUpdateTable
                                           Url = sprintf "/api/tables/%s/%i/autoupdate" props.Team props.Year
                                           OnChange =
                                             Some
@@ -117,7 +117,7 @@ type EditTable(props) =
                                    ]
                                 formRow [ str "Oppdater kamper automatisk" ] [
                                     Checkbox.Element
-                                        { Value = props.AutoUpdateFixtures
+                                        { Value = state.AutoUpdateFixtures
                                           Url = sprintf "/api/tables/%s/%i/autoupdatefixtures" props.Team props.Year
                                           OnChange =
                                             Some
