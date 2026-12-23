@@ -132,6 +132,7 @@ module App =
                                           >=> (user
                                                => fun user -> (News.Pages.Edit.view club user name |> htmlGet))
                                           POST
+                                          >=> Antiforgery.validate
                                           >=> (user
                                                => fun user -> (News.Pages.Edit.editPost club user name |> htmlGet))
                                       ]
@@ -146,6 +147,7 @@ module App =
                                       >=> (user
                                            => fun user -> (News.Pages.Edit.create club user |> htmlGet))
                                       POST
+                                      >=> Antiforgery.validate
                                       >=> (user
                                            => fun user -> (News.Pages.Edit.createPost club user |> htmlGet))
                                   ]
@@ -156,8 +158,16 @@ module App =
                                       Role.Trener
                                       Role.Skribent
                                   ]
-                                  >=> GET
-                                  >=> (News.Pages.Edit.delete club name |> htmlGet)
+                                  >=> choose [
+                                          GET
+                                          >=> (user
+                                               => fun user ->
+                                                   (News.Pages.Edit.confirmDelete club user name
+                                                    |> htmlGet))
+                                          POST
+                                          >=> Antiforgery.validate
+                                          >=> (News.Pages.Edit.delete club name |> htmlGet)
+                                      ]
                              ]
                           subRoute "/kamper"
                           <| choose [
@@ -277,6 +287,8 @@ module App =
                                   >=> (Members.Pages.RequestAccess.get club user
                                        |> htmlGet)
                                   POST
+                                  >=> mustBeAuthenticated
+                                  >=> Antiforgery.validate
                                   >=> (Members.Pages.RequestAccess.post club user
                                        |> htmlPost)
                               ]
@@ -287,7 +299,9 @@ module App =
                           >=> mustBeInRole [ Role.Admin ]
                           >=> choose [
                                   GET >=> (About.edit club user |> htmlGet)
-                                  POST >=> (About.editPost club user |> htmlGet)
+                                  POST
+                                  >=> Antiforgery.validate
+                                  >=> (About.editPost club user |> htmlGet)
                               ]
                           route "/støttespillere"
                           >=> GET
@@ -296,7 +310,9 @@ module App =
                           >=> mustBeInRole [ Role.Admin ]
                           >=> choose [
                                   GET >=> (Sponsors.edit club user |> htmlGet)
-                                  POST >=> (Sponsors.editPost club user |> htmlGet)
+                                  POST
+                                  >=> Antiforgery.validate
+                                  >=> (Sponsors.editPost club user |> htmlGet)
                               ]
 
                           subRoute "/intern" mustBeAuthenticated
@@ -437,9 +453,13 @@ module App =
                           <| choose [
                               GET
                               >=> choose [
-                                      route "" >=> (Members.Api.list club.Id |> jsonGet)
+                                      // Roles and Facebook ids: members only
+                                      route ""
+                                      >=> mustBeAuthenticated
+                                      >=> (user
+                                           => fun _ -> Members.Api.list club.Id |> jsonGet)
                                       route "/compact"
-                                      >=> (Members.Api.listCompact club.Id |> jsonGet)
+                                      >=> (Members.Api.listCompact club.Id user |> jsonGet)
                                   ]
                               PUT
                               >=> mustBeInRole [ Role.Admin; Role.Trener ]
@@ -465,24 +485,34 @@ module App =
                               GET
                               >=> choose [
                                       routef "/insights/%s/%i" (Games.Api.getInsights club >> jsonGet)
-                                      routef "/%O/squad" (Games.Api.getSquad >> jsonGet)
+                                      routef "/%O/squad" (Games.Api.getSquad club.Id user >> jsonGet)
                                       routef "/%O/events" (Gameevents.get club.Id >> jsonGet)
                                       route "/refresh" >=> Games.Refresh.run
 
                                       ]
-                              mustBeInRole [
-                                  Role.Admin
-                                  Role.Trener
-                                  Role.Skribent
-                              ]
+                              PUT
+                              >=> mustBeInRole [
+                                      Role.Admin
+                                      Role.Trener
+                                      Role.Skribent
+                                  ]
                               >=> choose [
                                       routef "/%O/score/home" (Games.Api.setHomeScore club.Id >> jsonPost)
                                       routef "/%O/score/away" (Games.Api.setAwayScore club.Id >> jsonPost)
+                                  ]
+                              POST
+                              >=> mustBeInRole [
+                                      Role.Admin
+                                      Role.Trener
+                                      Role.Skribent
+                                  ]
+                              >=> choose [
                                       routef "/%O/events" (Gameevents.add club.Id >> jsonPost)
                                       routef "/%O/events/%O/delete" (Gameevents.delete club.Id >> jsonGet)
                                       routef "/%O/squad/select/%O" (Games.Api.selectPlayer club.Id >> jsonPost)
                                   ]
-                              mustBeInRole [ Role.Admin; Role.Trener ]
+                              POST
+                              >=> mustBeInRole [ Role.Admin; Role.Trener ]
                               >=> route ""
                               >=> (Games.Api.add club |> jsonPost)
                               PUT
@@ -491,7 +521,8 @@ module App =
                               DELETE
                               >=> mustBeInRole [ Role.Admin; Role.Trener ]
                               >=> routef "/%O" (Games.Api.delete club >> jsonGet2)
-                              mustBeInRole [ Role.Trener ]
+                              POST
+                              >=> mustBeInRole [ Role.Trener ]
                               >=> choose [
                                       routef "/%O/squad/publish" (Games.Api.publishSquad club.Id >> jsonPost)
                                       routef "/%O/gameplan" (Games.Api.setGamePlan club.Id)
@@ -623,13 +654,7 @@ module App =
 
                               ]
                           setStatusCode 404
-                          //    >=> ErrorHandling.logNotFound
                           >=> Views.Error.notFound club user ]
                         next
                         ctx
-                | (None, _) ->
-                    (setStatusCode 404
-                     //  >=> ErrorHandling.logNotFound
-                     >=> text "404")
-                        next
-                        ctx
+                | (None, _) -> (setStatusCode 404 >=> text "404") next ctx

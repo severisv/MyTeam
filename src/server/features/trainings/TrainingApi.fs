@@ -39,7 +39,6 @@ let add (club: Club) (ctx: HttpContext) (model: AddOrUpdateTraining list) =
 
     db.Events.AddRange(trainings) |> ignore
     db.SaveChanges() |> ignore
-    Notifications.clearCacheForClub ctx club.Id
     OkResult()
 
 let update (club: Club) trainingId (ctx: HttpContext) (model: AddOrUpdateTraining) =
@@ -68,15 +67,12 @@ let update (club: Club) trainingId (ctx: HttpContext) (model: AddOrUpdateTrainin
              |> List.map (fun teamId -> Models.Domain.EventTeam(TeamId = teamId, EventId = trainingId))
              |> List.toArray)
 
-        db.EventTeams.AddRange(addedTeams) |> ignore
-        Notifications.clearCacheForClub ctx club.Id
-    )
+        db.EventTeams.AddRange(addedTeams) |> ignore)
 
     |> HttpResult.map (fun _ -> model)
 
 
 
-let delete (club: Club) trainingId ctx =
-    Notifications.clearCacheForClub ctx club.Id
+let delete (club: Club) trainingId (ctx: HttpContext) =
     let db = ctx.Database
     updateGame club.Id trainingId db (db.Remove >> ignore)

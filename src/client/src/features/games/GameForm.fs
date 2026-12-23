@@ -198,7 +198,8 @@ let element =
                     [ formLayout ]
                     [ Icons.trophy "Turnering" ]
                     [ selectInput
-                          [ OnChange (fun e ->
+                          [ Value state.GameType
+                            OnChange (fun e ->
                                 let s = e.Value
 
                                 setFormValue (fun form -> { form with GameType = (Enums.fromString<GameType> typedefof<GameType> s) })) ]

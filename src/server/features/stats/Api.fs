@@ -24,7 +24,7 @@ let listAllPlayerStats (club: Club) (playerId: Guid) (db: Database) =
     let teamIds = club.Teams |> List.map (fun t -> t.Id)
 
     let treningskamp =
-        Treningskamp |> GameType.toInt |> Nullable
+        Treningskamp |> Events.gameTypeToInt |> Nullable
 
     let events =
         let playerId = Nullable(playerId)

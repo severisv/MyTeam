@@ -15,32 +15,14 @@ let private clubKey club =
 let private memberKey clubId userId =
     let (ClubId clubId) = clubId
     let (UserId userId) = userId
-    "user-" + string clubId + (userId.ToLower())
+    // Members without a login have no username
+    "user-"
+    + string clubId
+    + (Strings.defaultValue userId).ToLower()
 
 let get: Get =
-    let getClubId (ctx: HttpContext) =
-
-        let hostName = ctx.Request.Host.Value
-
-        let hostNameArray =
-            if hostName.Contains("localhost") then
-                [ "www"; "wamkam"; "no" ]
-            else
-                hostName.Split('.')
-                |> Seq.toList
-                |> List.map Strings.toLower
-            |> List.filter (fun p -> p <> "www")
-
-
-
-        if hostNameArray.Length > 1 then
-            Some(ClubIdentifier hostNameArray.[0])
-        else
-            None
-
     fun ctx ->
         let club =
-            // getClubId ctx
             Some(ClubIdentifier "wamkam")
             |> Option.bind (fun clubId ->
                 let clubQuery () = Clubs.get ctx clubId

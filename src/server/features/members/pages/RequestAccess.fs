@@ -69,6 +69,9 @@ let internal view model validationErrors (club: Club) (user: User option) (ctx: 
                              !!(form [ Horizontal 2
                                        Action "/blimed"
                                        Method "POST" ] [
+                                 Standard.input [ Name "__RequestVerificationToken"
+                                                  Type "hidden"
+                                                  Value(Antiforgery.getToken ctx) ]
                                  Standard.input [ Name "FacebookId"
                                                   Type "hidden"
                                                   Value model.FacebookId ]
@@ -149,7 +152,8 @@ let post (club: Club) (user: User option) form (ctx: HttpContext) =
                     db.SaveChanges() |> ignore
 
                     Logger.get ctx.RequestServices
-                    |> fun logger -> logger.LogInformation(sprintf "Ny medlemsforespørsel: \n%O" form)
+                    // No name or Facebook id: they are personal data, and the request is stored anyway
+                    |> fun logger -> logger.LogInformation("Ny medlemsforespørsel")
 
                     view None [] club user ctx
                 | Error e -> view (Some form) e club user ctx

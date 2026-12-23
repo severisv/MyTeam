@@ -67,7 +67,12 @@ let attendeeLink (user: User) (ea: Attendee) =
                 str ea.LastName
             ]
             span [ Class "hidden-sm hidden-md hidden-lg" ] [
-                str <| string ea.LastName.[0]
+                str (
+                    if String.IsNullOrEmpty ea.LastName then
+                        ""
+                    else
+                        string ea.LastName.[0]
+                )
             ]
         ]
         (user.IsInRole [ Role.Trener ]

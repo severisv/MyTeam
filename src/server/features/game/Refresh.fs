@@ -10,11 +10,8 @@ open Microsoft.Extensions.Logging
 open System.Collections.Generic
 open System.Net
 
-#if DEBUG
-type GamesHtml = HtmlProvider<"https://www.fotball.no/fotballdata/lag/hjem/?fiksId=9141&underside=kamper">
-#else
+// A local sample, so that building needs no network. The live page is fetched and parsed at run time.
 type GamesHtml = HtmlProvider<"features/game/games.html">
-#endif
 
 
 let run next (ctx: HttpContext)  = 
@@ -180,6 +177,7 @@ let run next (ctx: HttpContext)  =
             
         with
             | ex ->  
+                Database.discardChanges db
                 logger.LogError(EventId(), ex, 
                                 $"Klarte ikke scrape kamper. SeasonId: {season.Id}  Url: %s{season.FixturesSourceUrl}"
                                 )                        

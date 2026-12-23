@@ -2,6 +2,7 @@ module MyTeam.Antiforgery
 
 open Microsoft.AspNetCore.Antiforgery
 open Giraffe
+open MyTeam
 
 
 let getToken (ctx: HttpContext) =
@@ -21,13 +22,5 @@ let validate =
 
 
             else
-                let clientDetails =
-                    $"""Referer: {(string ctx.Request.Headers.["Referer"])} \n{(ctx.Request.Headers
-                                                                                |> Seq.filter (fun kv -> not <| kv.Key.ToLower().Contains "cookie")
-                                                                                |> Seq.map (fun keyValue -> $"%s{keyValue.Key}: %s{string keyValue.Value}")
-                                                                                |> String.concat ",\n  ")}"""
-
-
-
-                return! failwithf "Invalid antiforgery token\n%O" clientDetails
+                return! failwithf "Invalid antiforgery token. %s" (Request.describe ctx)
         }

@@ -13,15 +13,24 @@ let comp comp model =
         <| Fable.ReactServer.renderToString (comp model)
     ]
 
-let clientView id model =
-    let json =
-        model
-        |> Json.fableSerialize
-        |> Strings.replace "\\" "\\\\"
-        |> Strings.replace "'" "\\'"
-        |> Strings.replace "\n" "\\n"
-        |> Strings.replace "\r" "\\r"
+/// Escapes a string for a single-quoted JavaScript literal inside a <script> element.
+/// The literal evaluates to exactly the input.
+let escapeForScript (value: string) =
+    value
+    |> Strings.replace "\\" "\\\\"
+    |> Strings.replace "'" "\\'"
+    |> Strings.replace "\n" "\\n"
+    |> Strings.replace "\r" "\\r"
+    // "</script>" in the data would otherwise end the element
+    |> Strings.replace "<" "\\u003c"
+    |> Strings.replace "\u2028" "\\u2028"
+    |> Strings.replace "\u2029" "\\u2029"
 
+let private scriptJson model =
+    model |> Json.fableSerialize |> escapeForScript
+
+let clientView id model =
+    let json = scriptJson model
 
     div [ _id id ] [
         script [] [
@@ -42,12 +51,7 @@ let internal renderIsomorphic containerId comp model =
                     var %s = '%s'
                     """
                   (propsVariableName containerId)
-                  (model
-                   |> Json.fableSerialize
-                   |> Strings.replace "\\" "\\\\"
-                   |> Strings.replace "'" "\\'"
-                   |> Strings.replace "\n" "\\n"
-                   |> Strings.replace "\r" "\\r")
+                  (scriptJson model)
           )
       ]
 

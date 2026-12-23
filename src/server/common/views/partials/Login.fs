@@ -15,7 +15,7 @@ module Login =
     let loginPartial (ctx: HttpContext) =
         if ctx.User.Identity.IsAuthenticated then
             form [ _action
-                   <| sprintf "/konto/utlogging?returnUrl=%s" (ctx.Request.Path + ctx.Request.QueryString)
+                   <| sprintf "/konto/utlogging?returnUrl=%s" (Uri.EscapeDataString(Request.fullPath ctx))
                    _method "POST"
                    _id "logoutForm"
                    _class "navbar-topRight--item navbar-right signout-form" ] [
@@ -36,9 +36,9 @@ module Login =
                     a [ _href
                         <| sprintf
                             "/konto/innlogging?returnUrl=%s"
-                            (match ctx.TryGetQueryStringValue "returnUrl" with
-                             | Some s when not (String.IsNullOrWhiteSpace s) -> s
-                             | _ -> (ctx.Request.Path + ctx.Request.QueryString)) ] [
+                            (Request.returnUrl ctx
+                             |> Option.defaultWith (fun () -> Request.fullPath ctx)
+                             |> Uri.EscapeDataString) ] [
                         icon <| fa "sign-in" <| "Logg inn"
                     ]
                 ]

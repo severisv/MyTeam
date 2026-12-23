@@ -2,6 +2,7 @@ module MyTeam.Games.Api
 
 open Server
 open Shared.Domain
+open Shared.Domain.Members
 open MyTeam
 open Shared
 open System
@@ -20,7 +21,16 @@ let internal updateGame clubId gameId (db: Database) updateGame =
         | None -> NotFound
 
 
-let getSquad gameId db = Queries.getSquad db gameId |> OkResult
+/// Public: the game page shows the squad
+let getSquad clubId (user: User option) gameId (db: Database) =
+    let (ClubId id) = clubId
+
+    if db.Events.Any(fun e -> e.Id = gameId && e.ClubId = id) then
+        Queries.getSquad db gameId
+        |> Common.Features.Members.hideFacebookIds user
+        |> OkResult
+    else
+        NotFound
 
 
 let setHomeScore clubId gameId (ctx: HttpContext) (model: Components.Input.StringPayload) =
@@ -61,11 +71,7 @@ let selectPlayer clubId (gameId, playerId) (ctx: HttpContext) model =
     Persistence.selectPlayer ctx.Database clubId gameId playerId model
 
 let publishSquad =
-    fun clubId gameId (ctx: HttpContext) _ ->
-        Persistence.publishSquad ctx.Database clubId gameId
-        |> Results.map (fun r ->
-            Notifications.clearCacheForClub ctx clubId
-            r)
+    fun clubId gameId (ctx: HttpContext) _ -> Persistence.publishSquad ctx.Database clubId gameId
 
 
 let getInsights = Insights.get
@@ -89,7 +95,6 @@ let add (club: Club) (ctx: HttpContext) (model: AddGame) =
 
     db.Events.Add(game) |> ignore
     db.SaveChanges() |> ignore
-    Notifications.clearCacheForClub ctx club.Id
 
     OkResult
         { model with
@@ -104,12 +109,10 @@ let update (club: Club) gameId (ctx: HttpContext) (model: AddGame) =
         game.TeamId <- Nullable model.Team
         game.GameType <- Nullable(Events.gameTypeToInt model.GameType)
         game.Description <- model.Description
-        game.IsHomeTeam <- model.IsHomeGame
-        Notifications.clearCacheForClub ctx club.Id)
+        game.IsHomeTeam <- model.IsHomeGame)
     |> HttpResult.map (fun _ -> model)
 
 
-let delete (club: Club) gameId ctx =
-    Notifications.clearCacheForClub ctx club.Id
+let delete (club: Club) gameId (ctx: HttpContext) =
     let db = ctx.Database
     updateGame club.Id gameId db (db.Remove >> ignore)

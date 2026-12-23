@@ -59,8 +59,6 @@ let addPayment onAdd onDelete handleClose =
     let (error, setError) = React.useState (None)
 
 
-    Browser.Dom.console.log form
-
     React.useEffect (
         (fun () ->
             Http.get
@@ -184,17 +182,6 @@ let addPayment onAdd onDelete handleClose =
                       Value form.Amount
                       IsTouched form.IsTouched
                   ] ]
-
-            // formRow
-            //     [ Horizontal 3 ]
-            //     [ str "Kommentar" ]
-            //     [ textInput [
-            //           OnChange (fun e ->
-            //               let value = e.Value
-            //               setFormValue (fun form -> { form with Comment = value }))
-            //           Placeholder "Eventuell kommentar"
-            //           Value form.Comment
-            //       ] ]
 
             formRow
                 [ Horizontal 3 ]

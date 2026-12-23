@@ -59,6 +59,7 @@ let edit (club: Club) (user: User option) (ctx: HttpContext) =
     |> fun about ->
         [ block [] [
               form [ _action "/om/endre"; _method "POST" ] [
+                  antiforgeryToken ctx
                   textarea [ _name "Value"
                              _class "form-control tinymce"
                              _placeholder "Innhold" ] [

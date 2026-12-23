@@ -125,7 +125,7 @@ let element =
                                  "Ving"
                                  "Spiss" ]
                                |> List.map (fun p -> { Name = p; Value = p }))
-                            Values = props.Positions
+                            Values = state.Positions
                             Validation = validation.["Positions"] } ]
 
                 formRow

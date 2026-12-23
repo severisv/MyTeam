@@ -55,7 +55,6 @@
     <Compile Include="features/fines/RemedyRates.fs" />
     <Compile Include="features/gameplan/Formation.fs" />
     <Compile Include="features/gameplan/GamePlan.fs" />
-    <Compile Include="features/news/DeleteArticle.fs" />
     <Compile Include="features/games/SelectSquad.fs" />
     <Compile Include="features/games/GameForm.fs" />
     <Compile Include="features/games/gameevents/Common.fs" />
@@ -72,13 +71,13 @@
     <Compile Include="App.fs" />
   </ItemGroup>
     <ItemGroup>
-    <PackageReference Include="Fable.Browser.Dom" Version="2.10.1" />
-    <PackageReference Include="Fable.Core" Version="4.3.0" />
+    <PackageReference Include="Fable.Browser.Dom" Version="2.20.0" />
+    <PackageReference Include="Fable.Core" Version="4.5.0" />
     <PackageReference Include="Fable.Fetch" Version="2.7.0" />
     <PackageReference Include="Fable.Promise" Version="3.2.0" />
     <PackageReference Include="Fable.React" Version="9.4.0" />
-    <PackageReference Include="Fable.React.Types" Version="18.3.0" />
-    <PackageReference Include="Feliz" Version="2.8.0" />
-    <PackageReference Include="Thoth.Json" Version="10.2.0" />
+    <PackageReference Include="Fable.React.Types" Version="18.4.0" />
+    <PackageReference Include="Feliz" Version="2.9.0" />
+    <PackageReference Include="Thoth.Json" Version="10.4.1" />
   </ItemGroup>
 </Project>

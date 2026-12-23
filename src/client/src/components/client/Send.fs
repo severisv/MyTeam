@@ -41,9 +41,6 @@ type SendProps<'a> =
       OnSubmit : (string -> unit) option }
    
 
-let defaultButton size buttonStyle attr content = btn ([ buttonStyle; size ] @ attr) content
-
-
 let internal handleClick props setState _ =
     setState (fun _ _ -> Sending)
     promise {
@@ -61,7 +58,6 @@ let internal handleClick props setState _ =
               props.OnError.Value(ValidationError result)
 
         | (_, _, false) ->
-            printf "%i" res.Status
             failwithf "Received %O from server: %O" res.Status res.StatusText
 
         | (_, _, true) ->

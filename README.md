@@ -18,7 +18,7 @@ There is no separate dev database. Local development connects to production, so:
 
 ## Prerequisites
 
-- .NET SDK 10.0.x (`global.json`), Node.js and npm
+- .NET SDK 10.0.x (`global.json`), Node.js 22.15 or later and npm
 - A SQL Server database, only for running the server. Building doesn't need one
 - `gcloud` and Docker, only for the image and deploy targets
 
@@ -49,7 +49,7 @@ dotnet tool restore     # Fable, dotnet-ef, fantomas, femto
    dotnet run
    ```
 
-Frontend watch mode, in separate terminals from `src/server`: `npm run watch` (JS/CSS) and `npm run watch-fable` (Fable client).
+Frontend watch mode, in separate terminals: `npm run watch` in `src/server` (JS/CSS) and `npm run watch` in `src/client` (Fable client).
 
 ### Settings
 
@@ -83,7 +83,8 @@ Pushing to `master` runs `.github/workflows/build.yml`, which deploys automatica
 
 ## Notes for agents
 
-- There are no automated tests. Verify with `./build.sh --target Publish`, or `dotnet build src/server` for a quick check.
+- Run the tests with `dotnet test tests/server.Tests`. They use in-memory SQLite and need no database, network or secrets.
+- Verify with `./build.sh --target Publish`, or `dotnet build src/server` for a quick check.
 - Work on a branch and open a PR. `master` deploys on push.
 - Local development uses the production database. Don't create, edit or delete data in the running app, and don't run migrations, unless the user explicitly asks.
 - Design every change to be backward compatible with the latest `master` (see the database section above). Don't test it against the database. Keep it in mind while designing.

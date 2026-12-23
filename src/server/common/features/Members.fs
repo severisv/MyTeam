@@ -24,6 +24,12 @@ let toRoleList (roleString : string) =
 
 let fromRoleList (roles : Role list) = System.String.Join(",", roles)
 
+/// Facebook ids are only for club members. Emptied rather than removed, so that already loaded clients can still decode the list
+let hideFacebookIds (user: User option) (members: Member list) =
+    match user with
+    | Some _ -> members
+    | None -> members |> List.map (fun m -> { m with FacebookId = "" })
+
 let selectMembers =
     fun (players : IQueryable<Models.Domain.Member>) -> 
         query { 

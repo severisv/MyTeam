@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "server-readonly",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "src/server",
+        "--launch-profile",
+        "server-readonly"
+      ],
+      "port": 5080
+    }
+  ]
+}

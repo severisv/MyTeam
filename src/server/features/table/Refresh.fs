@@ -8,11 +8,8 @@ open Giraffe
 open FSharp.Data
 open Microsoft.Extensions.Logging
 
-#if !DEBUG
-type TableHtml = HtmlProvider<"https://www.fotball.no/fotballdata/turnering/tabell/?fiksId=199029">
-#else
+// A local sample, so that building needs no network. The live page is fetched and parsed at run time.
 type TableHtml = HtmlProvider<"features/table/table.html">
-#endif
 
 let run next (ctx: HttpContext) =
     let now = DateTime.Now
@@ -95,6 +92,8 @@ let run next (ctx: HttpContext) =
             season.TableUpdated <- now
             db.SaveChanges() |> ignore
         with
-        | ex -> logger.LogError(EventId(), ex, sprintf "Klarte ikke scrape tabell. SeasonId: %O  Url: %s" season.Id season.TableSourceUrl))
+        | ex ->
+            Database.discardChanges db
+            logger.LogError(EventId(), ex, sprintf "Klarte ikke scrape tabell. SeasonId: %O  Url: %s" season.Id season.TableSourceUrl))
 
     text "Ok" next ctx

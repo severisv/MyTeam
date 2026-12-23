@@ -194,9 +194,7 @@ type SelectSquad(props) =
                                 whitespace
                                 Icons.time ""
                                 whitespace
-                                game.TimeString
-                                //   |> Date.formatTime
-                                |> str
+                                game.TimeString |> str
                             ]
                         ]
                         p [] [

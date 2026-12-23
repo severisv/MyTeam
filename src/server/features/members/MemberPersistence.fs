@@ -20,7 +20,7 @@ let setStatus : SetStatus =
             |> Seq.head
         memb.Status <- PlayerStatus.toInt status
         db.SaveChanges() |> ignore
-        UserId memb.UserName
+        UserId(memb.UserName =?? "")
 
 let toggleRole : ToggleRole =
     fun db clubId memberId role ->
@@ -66,3 +66,4 @@ let toggleTeam : ToggleTeam =
                                        )
             db.MemberTeams.Add(memberTeam) |> ignore
         db.SaveChanges() |> ignore
+        UserId(memb.UserName =?? "")

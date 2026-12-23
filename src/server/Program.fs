@@ -24,9 +24,20 @@ let configureServices (ctx: HostBuilderContext) (services: IServiceCollection) =
     let env = ctx.HostingEnvironment
     let configuration = ctx.Configuration
 
-    services.AddDbContext<ApplicationDbContext> (fun options ->
+    let readOnly = ReadOnlyDatabase.isEnabled configuration
+
+    services.AddDbContext<ApplicationDbContext> (fun (provider: IServiceProvider) (options: DbContextOptionsBuilder) ->
         options.UseSqlServer(configuration.GetConnectionString("DefaultConnection"))
-        |> ignore)
+        |> ignore
+
+        if readOnly then
+            let logger =
+                provider
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("MyTeam.ReadOnlyDatabase")
+
+            options.AddInterceptors(ReadOnlyDatabase.interceptors logger)
+            |> ignore)
     |> ignore
 
 
@@ -78,7 +89,6 @@ let configureServices (ctx: HostBuilderContext) (services: IServiceCollection) =
     services
         .Configure<CloudinarySettings>(configuration.GetSection("Integration:Cloudinary"))
         .Configure<FacebookOptions>(configuration.GetSection("Authentication:Facebook"))
-        .Configure<ConnectionStrings>(configuration.GetSection("ConnectionStrings"))
         .Configure<AssetHashes>(configuration.GetSection("AssetHashes"))
     |> ignore
 
@@ -101,10 +111,21 @@ let configureServices (ctx: HostBuilderContext) (services: IServiceCollection) =
 let configureApp (app: IApplicationBuilder) =
     let env = app.ApplicationServices.GetService<IWebHostEnvironment>()
 
-    // Create a scope to resolve scoped services
-    use scope = app.ApplicationServices.CreateScope()
-    let dbContext = scope.ServiceProvider.GetService<ApplicationDbContext>()
-    dbContext.Database.Migrate()
+    let logger =
+        app
+            .ApplicationServices
+            .GetRequiredService<ILoggerFactory>()
+            .CreateLogger("MyTeam.Startup")
+
+    if ReadOnlyDatabase.isEnabled (app.ApplicationServices.GetRequiredService<IConfiguration>()) then
+        logger.LogWarning("Database mode: READ-ONLY. Migrations are skipped and writes are blocked.")
+    else
+        logger.LogInformation("Database mode: read-write. Migrations are applied at startup.")
+
+        // Create a scope to resolve scoped services
+        use scope = app.ApplicationServices.CreateScope()
+        let dbContext = scope.ServiceProvider.GetService<ApplicationDbContext>()
+        dbContext.Database.Migrate()
 
     app
         .UseStaticFiles()
@@ -138,7 +159,8 @@ let configureAppsettings (ctx: HostBuilderContext) (config: IConfigurationBuilde
 
     // Local development: `dotnet user-secrets set ...` in src/server
     if ctx.HostingEnvironment.IsDevelopment() then
-        config.AddUserSecrets(Reflection.Assembly.GetExecutingAssembly(), true) |> ignore
+        config.AddUserSecrets(Reflection.Assembly.GetExecutingAssembly(), true)
+        |> ignore
 
 let configureLogging (ctx: HostBuilderContext) (logging: ILoggingBuilder) =
     logging
@@ -154,7 +176,9 @@ let configureLogging (ctx: HostBuilderContext) (logging: ILoggingBuilder) =
 
 
 [<EntryPoint>]
-let main _ =
+let main argv =
+    ReadOnlyDatabase.ensureNoArguments argv
+
     HostBuilder()
         .UseContentRoot(Directory.GetCurrentDirectory())
         .ConfigureAppConfiguration(Action<HostBuilderContext, IConfigurationBuilder> configureAppsettings)

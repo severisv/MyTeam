@@ -96,13 +96,3 @@ module Members =
         member user.PlaysForTeam teamIds =
             teamIds
             |> List.exists (fun teamId -> user.TeamIds |> List.contains teamId)
-
-
-
-    let whenInRole (user: User option) roles fn =
-        user
-        |> Option.bind (fun user ->
-            if user.IsInRole roles then
-                Some <| fn user
-            else
-                None)

@@ -34,7 +34,7 @@ type LoginForm =
 
 let view model (errors: ValidationError list) (club: Club) (user: User option) (ctx: HttpContext) =
 
-    let returnUrl = ctx.TryGetQueryStringValue "returnUrl"
+    let returnUrl = Request.returnUrl ctx
 
     match (ctx.User.Identity.IsAuthenticated, returnUrl) with
     | (true, Some returnUrl) when
@@ -43,10 +43,7 @@ let view model (errors: ValidationError list) (club: Club) (user: User option) (
         |> not -> Redirect returnUrl
     | (true, _) -> Redirect "/"
     | (_, _) ->
-        let returnUrl =
-            (returnUrl
-             |> Option.map (sprintf "?returnurl=%s")
-             |> Option.defaultValue "")
+        let returnUrl = Request.returnUrlQuery returnUrl
 
 
         let validationMessage name =
@@ -164,7 +161,7 @@ let view model (errors: ValidationError list) (club: Club) (user: User option) (
 
 
 let post (club: Club) (user: User option) form (ctx: HttpContext) =
-    let returnUrl = ctx.TryGetQueryStringValue "returnUrl"
+    let returnUrl = Request.returnUrl ctx
     let logger = Logger.get ctx.RequestServices
 
 
@@ -242,10 +239,7 @@ let external : HttpHandler =
         task {
             let provider = "Facebook"
 
-            let returnUrl =
-                (ctx.TryGetQueryStringValue "returnUrl"
-                 |> Option.map (sprintf "?returnurl=%s")
-                 |> Option.defaultValue "")
+            let returnUrl = Request.returnUrlQuery (Request.returnUrl ctx)
 
             let items =
                 System.Collections.Generic.Dictionary<string, string>()
@@ -267,7 +261,7 @@ type SignupExternalForm = { ``E-post``: string }
 
 
 let signupExternalView model (errors: ValidationError list) (club: Club) (user: User option) (ctx: HttpContext) =
-    let returnUrl = ctx.TryGetQueryStringValue "returnUrl"
+    let returnUrl = Request.returnUrl ctx
 
     match (ctx.User.Identity.IsAuthenticated, returnUrl) with
     | (true, Some returnUrl) when
@@ -276,10 +270,7 @@ let signupExternalView model (errors: ValidationError list) (club: Club) (user: 
         |> not -> Redirect returnUrl
     | (true, _) -> Redirect "/"
     | (_, _) ->
-        let returnUrl =
-            (returnUrl
-             |> Option.map (sprintf "?returnurl=%s")
-             |> Option.defaultValue "")
+        let returnUrl = Request.returnUrlQuery returnUrl
 
 
         let validationMessage name =
@@ -346,7 +337,7 @@ let internal addClaim
 
 
 let signupExternal (club: Club) (user: User option) form (ctx: HttpContext) =
-    let returnUrl = ctx.TryGetQueryStringValue "returnUrl"
+    let returnUrl = Request.returnUrl ctx
     let logger = Logger.get ctx.RequestServices
 
 
@@ -445,7 +436,7 @@ let externalCallback club user (ctx: HttpContext) =
         let log = Logger.get ctx.RequestServices
 
         let returnUrl =
-            ctx.TryGetQueryStringValue "returnUrl"
+            Request.returnUrl ctx
             |> Option.defaultValue "/"
 
         let signInManager =
@@ -485,7 +476,7 @@ let logOut (club: Club) user (ctx: HttpContext) =
         let log = Logger.get ctx.RequestServices
 
         let returnUrl =
-            ctx.TryGetQueryStringValue "returnUrl"
+            Request.returnUrl ctx
             |> Option.defaultValue "/"
 
         let signInManager =

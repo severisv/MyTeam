@@ -5,11 +5,11 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": ".NET Core Launch (web)",
+            "name": ".NET Core Launch (read-only)",
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/src/server/bin/Debug/net60/server.exe",
+            "program": "${workspaceFolder}/src/server/bin/Debug/net10.0/server.dll",
             "args": [],
             "cwd": "${workspaceFolder}/src/server",
             "stopAtEntry": false,
@@ -17,6 +17,27 @@
                 "action": "openExternally",
                 "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
             },
+            "launchSettingsProfile": "server-readonly",
+            "env": {
+                "ASPNETCORE_ENVIRONMENT": "Development",
+                "ASPNETCORE_URLS": "http://localhost:5080",
+                "ReadOnly": "true"
+            }
+        },
+        {
+            "name": ".NET Core Launch (WRITES TO PRODUCTION)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build",
+            "program": "${workspaceFolder}/src/server/bin/Debug/net10.0/server.dll",
+            "args": [],
+            "cwd": "${workspaceFolder}/src/server",
+            "stopAtEntry": false,
+            "serverReadyAction": {
+                "action": "openExternally",
+                "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
+            },
+            "launchSettingsProfile": "server",
             "env": {
                 "ASPNETCORE_ENVIRONMENT": "Development"
             }
