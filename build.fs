@@ -157,7 +157,6 @@ let main argv =
 
 
         [ ("MainCss", "site.bundle.css")
-          ("LibJs", "lib.bundle.js")
           ("FableJs", "main.js")
           ("MainJs", "app.js") ]
         |> List.iter (fun (scriptName, fileName) ->

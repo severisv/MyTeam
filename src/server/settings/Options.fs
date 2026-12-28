@@ -16,5 +16,4 @@ type CloudinarySettings() =
 type AssetHashes() =
     member val FableJs = Unchecked.defaultof<string> with get, set
     member val MainJs = Unchecked.defaultof<string> with get, set
-    member val LibJs = Unchecked.defaultof<string> with get, set
     member val MainCss = Unchecked.defaultof<string> with get, set

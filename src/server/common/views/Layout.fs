@@ -257,8 +257,6 @@ module Pages =
                    ]
 
                    script [ _src
-                            <| sprintf "/compiled/lib/lib.bundle.js?v%s" assetHashes.LibJs ] []
-                   script [ _src
                             <| sprintf "/compiled/app.js?v%s" assetHashes.MainJs ] []
                    script [ _src
                             <| sprintf "/compiled/client/main.js?v%s" assetHashes.FableJs ] [] ]
