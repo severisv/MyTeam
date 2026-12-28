@@ -1,4 +1,11 @@
 ﻿
+/* Focus outline only for keyboard navigation, not after a click or tap */
+a, .btn {
+    &:focus:not(:focus-visible) {
+        outline: none;
+    }
+}
+
 /* Container */
 
 .r-above-lg({
