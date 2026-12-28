@@ -45,44 +45,13 @@ module Images =
 
         let signature = Sha1.hashStringForUTF8String queryString
 
-        [ script [ _src "/cloudinary.bundle.js" ] []
-          script [] [
-
+        // Read by client/scripts/upload.js. The secret stays on the server
+        [ script [] [
               rawText
               <| sprintf
-                  "$.cloudinary.config({ cloud_name: '%s', api_key: '%s', signature: '%s' });
-
-                                        var formData = {
-                                            api_key: '%s',
-                                            timestamp: '%i',
-                                            signature: '%s'
-                                        }
-
-                                        $('.cloudinary-fileupload').each(function () {
-                                            $(this).attr('data-form-data', JSON.stringify(formData));
-                                        });
-
-                                        $('.cloudinary-fileupload').bind('cloudinarydone', function (e, data) {
-                                            $('.cloudinary-preview').html(
-                                              $.cloudinary.image(data.result.public_id,
-                                                {
-                                                    format: data.result.format, version: data.result.version,
-                                                    crop: 'fill'
-                                                })
-                                            );
-                                            $('input[name=ImageFull]').val('image/upload/' + data.result.path);
-                                            return true;
-
-                                        });
-
-                                        $('.cloudinary-fileupload').bind('fileuploadprogress', function (e, data) {
-                                            $('.cloudinary-progress-bar').css('width', Math.round((data.loaded * 100.0) / data.total) + '%%');
-                                        });"
+                  "window.cloudinaryUpload = { cloudName: '%s', apiKey: '%s', timestamp: '%i', signature: '%s' };"
                   options.CloudName
-                  options.ApiKey
-                  signature
                   options.ApiKey
                   unixTimestamp
                   signature
-
           ] ]
