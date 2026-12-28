@@ -1,0 +1,124 @@
+.btn {
+  display: inline-block;
+  margin-bottom: 0;
+  font-weight: normal;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: middle;
+  touch-action: manipulation;
+  cursor: pointer;
+  background-image: none;
+  border: 1px solid transparent;
+  padding: 6px 12px;
+  font-size: 14px;
+  line-height: 1.42857143;
+  border-radius: 4px;
+  -webkit-user-select: none;
+  user-select: none;
+
+  &:focus,
+  &:active:focus,
+  &.active:focus {
+    outline: 5px auto -webkit-focus-ring-color;
+    outline-offset: -2px;
+  }
+
+  &:hover,
+  &:focus {
+    color: #333;
+    text-decoration: none;
+  }
+
+  &:active,
+  &.active {
+    background-image: none;
+    outline: 0;
+    box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.125);
+  }
+}
+
+.btn.disabled,
+.btn[disabled],
+fieldset[disabled] .btn {
+  cursor: not-allowed;
+  opacity: 0.65;
+  box-shadow: none;
+}
+
+a.btn.disabled,
+fieldset[disabled] a.btn {
+  pointer-events: none;
+}
+
+.button-variant(@name; @text; @background; @border; @background-focus; @border-focus; @border-hover; @background-pressed-hover) {
+  .btn-@{name} {
+    color: @text;
+    background-color: @background;
+    border-color: @border;
+  }
+
+  .btn-@{name}:focus {
+    color: @text;
+    background-color: @background-focus;
+    border-color: @border-focus;
+  }
+
+  .btn-@{name}:hover {
+    color: @text;
+    background-color: @background-focus;
+    border-color: @border-hover;
+  }
+
+  .btn-@{name}:active,
+  .btn-@{name}.active,
+  .open > .dropdown-toggle.btn-@{name} {
+    color: @text;
+    background-color: @background-focus;
+    background-image: none;
+    border-color: @border-hover;
+  }
+
+  .btn-@{name}:active:hover,
+  .btn-@{name}.active:hover,
+  .open > .dropdown-toggle.btn-@{name}:hover,
+  .btn-@{name}:active:focus,
+  .btn-@{name}.active:focus,
+  .open > .dropdown-toggle.btn-@{name}:focus {
+    color: @text;
+    background-color: @background-pressed-hover;
+    border-color: @border-focus;
+  }
+
+  .btn-@{name}.disabled:hover,
+  .btn-@{name}[disabled]:hover,
+  fieldset[disabled] .btn-@{name}:hover,
+  .btn-@{name}.disabled:focus,
+  .btn-@{name}[disabled]:focus,
+  fieldset[disabled] .btn-@{name}:focus {
+    background-color: @background;
+    border-color: @border;
+  }
+}
+
+.button-variant(default; #333; #fff; #ccc; #e6e6e6; #8c8c8c; #adadad; #d4d4d4);
+
+.button-variant(primary; #fff; #337ab7; #2e6da4; #286090; #122b40; #204d74; #204d74);
+
+.button-variant(success; #fff; #5cb85c; #4cae4c; #449d44; #255625; #398439; #398439);
+
+.button-variant(warning; #fff; #f0ad4e; #eea236; #ec971f; #985f0d; #d58512; #d58512);
+.button-variant(danger; #fff; #d9534f; #d43f3a; #c9302c; #761c19; #ac2925; #ac2925);
+
+.btn-lg {
+  padding: 10px 16px;
+  font-size: 18px;
+  line-height: 1.3333333;
+  border-radius: 6px;
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  border-radius: 3px;
+}

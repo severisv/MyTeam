@@ -1,0 +1,82 @@
+.label {
+  display: inline;
+  padding: 0.2em 0.6em 0.3em;
+  font-size: 75%;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: 0.25em;
+}
+
+a.label:hover,
+a.label:focus {
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.label:empty {
+  display: none;
+}
+
+.btn .label {
+  position: relative;
+  top: -1px;
+}
+
+.label-default {
+  background-color: #777777;
+
+  &[href]:hover,
+  &[href]:focus {
+    background-color: #5e5e5e;
+  }
+}
+
+.label-primary {
+  background-color: #337ab7;
+
+  &[href]:hover,
+  &[href]:focus {
+    background-color: #286090;
+  }
+}
+
+.label-success {
+  background-color: #5cb85c;
+
+  &[href]:hover,
+  &[href]:focus {
+    background-color: #449d44;
+  }
+}
+
+.label-info {
+  background-color: #5bc0de;
+
+  &[href]:hover,
+  &[href]:focus {
+    background-color: #31b0d5;
+  }
+}
+
+.label-warning {
+  background-color: #f0ad4e;
+
+  &[href]:hover,
+  &[href]:focus {
+    background-color: #ec971f;
+  }
+}
+
+.label-danger {
+  background-color: #d9534f;
+
+  &[href]:hover,
+  &[href]:focus {
+    background-color: #c9302c;
+  }
+}

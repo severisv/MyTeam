@@ -1,0 +1,66 @@
+.nav {
+  padding-left: 0;
+  margin-bottom: 0;
+  list-style: none;
+
+  > li {
+    position: relative;
+    display: block;
+  }
+
+  > li > a {
+    position: relative;
+    display: block;
+    padding: 10px 15px;
+  }
+
+  > li > a:hover,
+  > li > a:focus {
+    text-decoration: none;
+    background-color: #eeeeee;
+  }
+
+  > li.disabled > a {
+    color: #777777;
+  }
+
+  > li.disabled > a:hover,
+  > li.disabled > a:focus {
+    color: #777777;
+    text-decoration: none;
+    cursor: not-allowed;
+    background-color: transparent;
+  }
+
+  .open > a,
+  .open > a:hover,
+  .open > a:focus {
+    background-color: #eeeeee;
+    border-color: #337ab7;
+  }
+
+  > li > a > img {
+    max-width: none;
+  }
+}
+
+.nav-pills {
+  > li {
+    float: left;
+  }
+
+  > li > a {
+    border-radius: 4px;
+  }
+
+  > li + li {
+    margin-left: 2px;
+  }
+
+  > li.active > a,
+  > li.active > a:hover,
+  > li.active > a:focus {
+    color: #fff;
+    background-color: #337ab7;
+  }
+}

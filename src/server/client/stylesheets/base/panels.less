@@ -1,0 +1,122 @@
+.panel {
+  margin-bottom: 20px;
+  background-color: #fff;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+}
+
+.panel-body {
+  padding: 15px;
+}
+
+.panel-heading {
+  padding: 10px 15px;
+  border-bottom: 1px solid transparent;
+  border-top-left-radius: 3px;
+  border-top-right-radius: 3px;
+
+  > .dropdown .dropdown-toggle {
+    color: inherit;
+  }
+}
+
+.panel-title {
+  margin-top: 0;
+  margin-bottom: 0;
+  font-size: 16px;
+  color: inherit;
+
+  > a,
+  > small,
+  > small > a {
+    color: inherit;
+  }
+}
+
+.panel {
+  > .table,
+  > .panel-collapse > .table {
+    margin-bottom: 0;
+  }
+
+  > .table caption,
+  > .panel-collapse > .table caption {
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+
+  > .table:first-child {
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+  }
+
+  > .table:first-child > thead:first-child > tr:first-child,
+  > .table:first-child > tbody:first-child > tr:first-child {
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+  }
+
+  > .table:first-child > thead:first-child > tr:first-child td:first-child,
+  > .table:first-child > tbody:first-child > tr:first-child td:first-child,
+  > .table:first-child > thead:first-child > tr:first-child th:first-child,
+  > .table:first-child > tbody:first-child > tr:first-child th:first-child {
+    border-top-left-radius: 3px;
+  }
+
+  > .table:first-child > thead:first-child > tr:first-child td:last-child,
+  > .table:first-child > tbody:first-child > tr:first-child td:last-child,
+  > .table:first-child > thead:first-child > tr:first-child th:last-child,
+  > .table:first-child > tbody:first-child > tr:first-child th:last-child {
+    border-top-right-radius: 3px;
+  }
+
+  > .table:last-child {
+    border-bottom-right-radius: 3px;
+    border-bottom-left-radius: 3px;
+  }
+
+  > .table:last-child > tbody:last-child > tr:last-child,
+  > .table:last-child > tfoot:last-child > tr:last-child {
+    border-bottom-right-radius: 3px;
+    border-bottom-left-radius: 3px;
+  }
+
+  > .table:last-child > tbody:last-child > tr:last-child td:first-child,
+  > .table:last-child > tfoot:last-child > tr:last-child td:first-child,
+  > .table:last-child > tbody:last-child > tr:last-child th:first-child,
+  > .table:last-child > tfoot:last-child > tr:last-child th:first-child {
+    border-bottom-left-radius: 3px;
+  }
+
+  > .table:last-child > tbody:last-child > tr:last-child td:last-child,
+  > .table:last-child > tfoot:last-child > tr:last-child td:last-child,
+  > .table:last-child > tbody:last-child > tr:last-child th:last-child,
+  > .table:last-child > tfoot:last-child > tr:last-child th:last-child {
+    border-bottom-right-radius: 3px;
+  }
+
+  > .panel-body + .table,
+  > .table + .panel-body {
+    border-top: 1px solid #ddd;
+  }
+
+  > .table > tbody:first-child > tr:first-child th,
+  > .table > tbody:first-child > tr:first-child td {
+    border-top: 0;
+  }
+}
+
+.panel-default {
+  border-color: #ddd;
+
+  > .panel-heading {
+    color: #333333;
+    background-color: #f5f5f5;
+    border-color: #ddd;
+  }
+
+  > .panel-heading + .panel-collapse > .panel-body {
+    border-top-color: #ddd;
+  }
+}

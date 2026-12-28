@@ -1,4 +1,4 @@
-// Popovers on a.mt-popover, using the markup that bootstrap.css styles. The content is plain text.
+// Popovers on a.mt-popover, using the markup that base/popover.less styles. The content is plain text.
 
 let current = null // { anchor, popover, observer }
 
