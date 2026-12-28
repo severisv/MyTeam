@@ -68,6 +68,24 @@ p.news-author {
   height: auto !important;
 }
 
+// A label with a checkbox beside it
+.news-option {
+  display: flex;
+  margin-bottom: 0;
+
+  label {
+    flex: none;
+    width: percentage((2 / 12));
+    .r-under-xs({width: 25%;});
+  }
+
+  > .flex {
+    flex: 1;
+    min-width: 0;
+    padding: 0 15px;
+  }
+}
+
 .news-matchreportSelect {
   label {
     line-height: 33px;

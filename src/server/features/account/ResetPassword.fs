@@ -34,7 +34,7 @@ let view model (errors: ValidationError list) (club: Club) (user: User option) (
     [ mtMain [ _class "mt-main--narrow" ] [
           block [] [
               form [ _method "post"
-                     _class "form-horizontal"
+                     _class "form-rows"
                      _action "/konto/glemt-passord"
                      attr "" "novalidate" ] [
                   !!(Forms.formRow [ Forms.Horizontal 3 ] [] [ validationMessage "" ])
@@ -167,7 +167,7 @@ let confirmView
               block [] [
                   h4 [] [ str "Nytt passord" ]
                   form [ _method "post"
-                         _class "form-horizontal"
+                         _class "form-rows"
                          _action "/konto/nullstill-passord"
                          attr "" "novalidate" ] [
 

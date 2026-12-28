@@ -77,11 +77,11 @@ let private editView (ctx: HttpContext) (club: Club) user (name: string option) 
                                li [] [
                                    encodedText <| sprintf "%s: %s" error.Name e
                                ])))
-                  div [ _class "form-group news-matchreportSelect" ] [
-                      label [ _class "col-xs-3 col-sm-2 no-padding control-label" ] [
+                  div [ _class "form-group news-option news-matchreportSelect" ] [
+                      label [ _class "control-label" ] [
                           encodedText "Kamprapport?"
                       ]
-                      div [ _class "col-xs-9 col-sm-10 flex" ] [
+                      div [ _class "flex" ] [
                           div [] [
                               input [
                                   _name "IsMatchReport"
@@ -111,13 +111,12 @@ let private editView (ctx: HttpContext) (club: Club) user (name: string option) 
                           ]
                       ]
                   ]
-                  div [ _class "clearfix" ] []
-                  div [ _class "form-group" ] [
-                      label [ _class "col-xs-3 col-sm-2 no-padding control-label"
+                  div [ _class "form-group news-option" ] [
+                      label [ _class "control-label"
                               _style "margin-top: 0.5em;" ] [
                           encodedText "Skjul forfatter"
                       ]
-                      div [ _class "col-xs-9 col-sm-10 flex" ] [
+                      div [ _class "flex" ] [
                           div [] [
                               input [
                                   _name "HideAuthor"
@@ -129,7 +128,6 @@ let private editView (ctx: HttpContext) (club: Club) user (name: string option) 
                           div [ _class "flex-2" ] []
                       ]
                   ]
-                  br []
                   br []
                   div [] [
                       label [ _name "Headline" ] [

@@ -111,7 +111,8 @@ module Pages =
                 ]
                 link [
                     _rel "stylesheet"
-                    _href "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap"
+                    _href
+                        "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap"
                 ]
                 link [
                     _rel "stylesheet"
@@ -133,7 +134,7 @@ module Pages =
             body
                 []
                 ([ div [ _class "navbar navbar-inverse navbar-fixed-top" ] [
-                       div [ _class "container" ] [
+                       div [ _class "page-width" ] [
                            div [ _class "navbar-header" ] [
                                button [ _type "button"
                                         _class "navbar-toggle"
@@ -239,13 +240,13 @@ module Pages =
                        ]
                    ]
                    div [ _class "mt-page-header" ] [
-                       div [ _class "container" ] [
+                       div [ _class "page-width" ] [
                            h1 [] [ encodedText o.Title ]
                        ]
                    ]
                    div
                        [ _id "main-container"
-                         _class "container" ]
+                         _class "page-width" ]
                        content
 
                    footer [ _style "height:0;position: relative;" ] [
