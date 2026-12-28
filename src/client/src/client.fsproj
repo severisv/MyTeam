@@ -75,9 +75,9 @@
   </ItemGroup>
     <ItemGroup>
     <PackageReference Include="Fable.Browser.Dom" Version="2.20.0" />
-    <PackageReference Include="Fable.Core" Version="4.5.0" />
+    <PackageReference Include="Fable.Core" Version="5.2.0" />
     <PackageReference Include="Fable.Fetch" Version="2.7.0" />
-    <PackageReference Include="Fable.Promise" Version="3.2.0" />
+    <PackageReference Include="Fable.Promise" Version="3.3.0" />
     <PackageReference Include="Fable.React" Version="9.4.0" />
     <PackageReference Include="Fable.React.Types" Version="18.4.0" />
     <PackageReference Include="Feliz" Version="2.9.0" />
