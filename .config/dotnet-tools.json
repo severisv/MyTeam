@@ -4,19 +4,27 @@
   "tools": {
     "fable": {
       "version": "4.29.0",
-      "commands": ["fable"]
+      "commands": [
+        "fable"
+      ]
     },
     "femto": {
       "version": "0.21.0",
-      "commands": ["femto"]
+      "commands": [
+        "femto"
+      ]
     },
     "dotnet-ef": {
-      "version": "10.0.16",
-      "commands": ["dotnet-ef"]
+      "version": "11.0.1",
+      "commands": [
+        "dotnet-ef"
+      ]
     },
     "fantomas-tool": {
       "version": "4.7.9",
-      "commands": ["fantomas"]
+      "commands": [
+        "fantomas"
+      ]
     }
   }
 }
