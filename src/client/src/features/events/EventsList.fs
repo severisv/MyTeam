@@ -143,23 +143,21 @@ let EventsList =
         fragment [] [
             mtMain [] [
                 block [] [
-                    div [ Class "row" ] [
-                        div [ Class "col-sm-7 col-xs-12" ] [
-                            tabs
-                                []
-                                [ { Text = " Kommende"
-                                    ShortText = " Kommende"
-                                    Url = createUrl (Upcoming NearFuture)
-                                    Icon = Some(Icons.calendar "") }
-                                  { Text = " Tidligere"
-                                    ShortText = " Tidligere"
-                                    Url = createUrl (Previous None)
-                                    Icon = Some(Icons.previous "") } ]
-                                (fun url ->
-                                    match props.Period with
-                                    | Previous _ -> url.Contains "tidligere"
-                                    | Upcoming _ -> url.Contains "tidligere" |> not)
-                        ]
+                    div [ Class "event-nav" ] [
+                        tabs
+                            []
+                            [ { Text = " Kommende"
+                                ShortText = " Kommende"
+                                Url = createUrl (Upcoming NearFuture)
+                                Icon = Some(Icons.calendar "") }
+                              { Text = " Tidligere"
+                                ShortText = " Tidligere"
+                                Url = createUrl (Previous None)
+                                Icon = Some(Icons.previous "") } ]
+                            (fun url ->
+                                match props.Period with
+                                | Previous _ -> url.Contains "tidligere"
+                                | Upcoming _ -> url.Contains "tidligere" |> not)
                         navListMobile
                             { Items =
                                 props.Years
@@ -227,117 +225,86 @@ let EventsList =
                              fragment [] [
                                  hr []
                                  div [ Class "show-upcoming-event" ] [
-                                     div
-                                         [ Class "event-editButtons" ]
-                                         ([ props.User.IsInRole [ Trener; Admin ]
-                                            &? Links.editAnchor [
-                                                Href
-                                                <| (match event.Type with
-                                                    | Domain.Kamp -> sprintf "/kamper/%O/endre"
-                                                    | _ -> sprintf "/treninger/%O/endre")
-                                                    event.Id
-                                               ] ]
-                                          @ (match (event.Details, props.Period) with
-                                             | (Game game, _) when user.IsInRole [ Trener ] ->
-                                                 [ a [ Class "edit-link pull-right"
-                                                       Href <| sprintf "/kamper/%O/bytteplan" event.Id ] [
-                                                       Icons.gamePlan
-                                                   ]
-                                                   a [ Class "edit-link pull-right"
-                                                       Href <| sprintf "/kamper/%O/laguttak" event.Id ] [
-                                                       Icons.teamSelection
-                                                   ] ]
-                                             | (Game game, _) when
-                                                 game.GamePlanIsPublished
-                                                 || user.UserId = "severin@sverdvik.no"
-                                                 ->
-                                                 [ a [ Class "edit-link pull-right"
-                                                       Href <| sprintf "/kamper/%O/bytteplan" event.Id ] [
-                                                       Icons.gamePlan
-                                                   ] ]
-                                             | (Game game, _) -> []
-                                             | (Training, Previous _) when user.IsInRole [ Admin; Trener; Oppmøte ] ->
-                                                 [ a [ Class "edit-link pull-right"
-                                                       Href
-                                                       <| sprintf "/intern/oppmote/registrer/%O" event.Id ] [
-                                                       Icons.attendance "Registrer oppmøte"
-                                                   ] ]
-                                             | (Training, _) -> []))
-
-
                                      div [ Id <| sprintf "event-%O" event.Id
                                            Class "hashlink-anchor" ] []
-                                     div [ Class "show-event-container" ] [
-                                         h4
-                                             [ Style [
-                                                   TextAlign TextAlignOptions.Left
-                                                   MarginBottom "0"
-                                               ]
-                                               Class "visible-xs" ]
-                                             (match event.Details with
-                                              | Game game ->
-                                                  [ Icons.gameType game.Type
-
-                                                    span [ Style [ MarginLeft "5px" ] ] [
-                                                        str <| string game.Type
-                                                    ] ]
-                                              | _ ->
-                                                  [ Icons.eventIcon event.Type IconSize.Normal
-
-                                                    span [ Style [ MarginLeft "5px" ] ] [
-                                                        str <| string event.Type
-                                                    ] ])
-
-                                         div [ Class "event-col-1 event-icon" ] [
-                                             div [] [
-                                                 a [ Href <| sprintf "#event-%O" event.Id ] [
-                                                     match event.Details with
-                                                     | Game game -> Icons.gameType game.Type
-                                                     | _ -> Icons.eventIcon event.Type IconSize.Normal
-                                                 ]
+                                     div [ Class "event-heading" ] [
+                                         a [ Class "event-date"
+                                             Href <| sprintf "#event-%O" event.Id ] [
+                                             span [] [
+                                                 str <| Date.weekdayShort event.DateTime
+                                             ]
+                                             b [] [
+                                                 str <| Date.dayOfMonth event.DateTime
+                                             ]
+                                             span [] [
+                                                 str <| Date.monthShort event.DateTime
                                              ]
                                          ]
-                                         div [ Class "event-col-2" ] [
-
-                                             p [] [
-                                                 Icons.calendar ""
-                                                 whitespace
-                                                 str <| Date.format event.DateTime
+                                         div [ Class "event-info" ] [
+                                             div [ Class "event-title" ] [
+                                                 h3
+                                                     []
+                                                     (match event.Details with
+                                                      | Game game ->
+                                                          [ str <| sprintf "%s " game.Team
+                                                            span [ Class "event-opponentDivider" ] [
+                                                                str "vs"
+                                                            ]
+                                                            str <| sprintf " %s" game.Opponent ]
+                                                      | Training -> [ str <| string event.Type ])
+                                                 div
+                                                     [ Class "event-editButtons" ]
+                                                     ([ props.User.IsInRole [ Trener; Admin ]
+                                                        &? Links.editAnchor [
+                                                            Href
+                                                            <| (match event.Type with
+                                                                | Domain.Kamp -> sprintf "/kamper/%O/endre"
+                                                                | _ -> sprintf "/treninger/%O/endre")
+                                                                event.Id
+                                                           ] ]
+                                                      @ (match (event.Details, props.Period) with
+                                                         | (Game game, _) when user.IsInRole [ Trener ] ->
+                                                             [ a [ Class "edit-link pull-right"
+                                                                   Href <| sprintf "/kamper/%O/bytteplan" event.Id ] [
+                                                                   Icons.gamePlan
+                                                               ]
+                                                               a [ Class "edit-link pull-right"
+                                                                   Href <| sprintf "/kamper/%O/laguttak" event.Id ] [
+                                                                   Icons.teamSelection
+                                                               ] ]
+                                                         | (Game game, _) when
+                                                             game.GamePlanIsPublished
+                                                             || user.UserId = "severin@sverdvik.no"
+                                                             ->
+                                                             [ a [ Class "edit-link pull-right"
+                                                                   Href <| sprintf "/kamper/%O/bytteplan" event.Id ] [
+                                                                   Icons.gamePlan
+                                                               ] ]
+                                                         | (Game game, _) -> []
+                                                         | (Training, Previous _) when user.IsInRole [ Admin; Trener; Oppmøte ] ->
+                                                             [ a [ Class "edit-link pull-right"
+                                                                   Href
+                                                                   <| sprintf "/intern/oppmote/registrer/%O" event.Id ] [
+                                                                   Icons.attendance "Registrer oppmøte"
+                                                               ] ]
+                                                         | (Training, _) -> []))
                                              ]
                                              p [] [
-                                                 Icons.time ""
-                                                 whitespace
-                                                 str <| Date.formatTime event.DateTime
-                                             ]
-                                             p [] [
-                                                 a [ Href(mapsUrl event.Location)
-
-                                                     Target "_blank"
-                                                     Style [ Color "inherit" ] ] [
-                                                     Icons.mapMarker ""
-                                                     whitespace
+                                                 str
+                                                 <| sprintf "%s · " (Date.formatTime event.DateTime)
+                                                 a [ Class "underline"
+                                                     Href(mapsUrl event.Location)
+                                                     Target "_blank" ] [
                                                      str event.Location
                                                  ]
                                              ]
                                          ]
-                                         div [ Class "event-col-3 " ] [
-                                             (match event.Details with
-                                              | Game game ->
-                                                  fr [] [
-                                                      h3 [ Style [
-                                                               MarginBottom "10px"
-                                                               TextAlign TextAlignOptions.Left
-                                                           ] ] [
-                                                          str <| sprintf "%s " game.Team
-                                                          span [ Class "event-opponentDivider" ] [
-                                                              str "vs"
-                                                          ]
-                                                          str <| sprintf " %s" game.Opponent
-                                                      ]
-                                                      str event.Description
-                                                  ]
-                                              | _ -> str event.Description)
-                                         ]
+                                     ]
+                                     div [ Class "event-description" ] [
+                                         (match event.Details with
+                                          | Game game when game.Type <> Domain.Seriekamp -> div [] [ str <| string game.Type ]
+                                          | _ -> empty)
+                                         str event.Description
                                      ]
                                  ]
                                  div
