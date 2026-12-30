@@ -137,11 +137,7 @@ type EditTable(props) =
                                 br []
                             ]
                            ]
-                        h2 [] [
-                            Icons.trophy ""
-                            whitespace
-                            str state.Title
-                        ]
+                        h2 [] [ str state.Title ]
                     ] }
 
 

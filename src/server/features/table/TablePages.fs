@@ -83,11 +83,7 @@ module Table =
                                              AutoUpdateFixtures = t.AutoUpdateFixtures
                                              FixtureSourceUrl = t.FixtureSourceUrl }
                                    else
-                                       h2 [] [
-                                           !!(Icons.trophy "")
-                                           whitespace
-                                           encodedText t.Title
-                                       ])
+                                       h2 [] [ encodedText t.Title ])
                                   br []
                                   table
                                       [ Striped
