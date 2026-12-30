@@ -49,7 +49,17 @@ dotnet tool restore     # Fable, dotnet-ef, fantomas, femto
    dotnet run
    ```
 
-Frontend watch mode, in separate terminals: `npm run watch` in `src/server` (JS/CSS) and `npm run watch` in `src/client` (Fable client).
+### Watch mode
+
+Use watch mode when testing changes, so they are picked up as you edit. Run each command in its own terminal, from the repository root:
+
+```
+dotnet watch --non-interactive --project src/server run --launch-profile server-readonly
+npm --prefix src/server run watch    # JS/CSS
+npm --prefix src/client run watch    # Fable client
+```
+
+The site is on http://localhost:5080. The `server-readonly` profile blocks database writes and skips migrations. An F# change on the server rebuilds and restarts it, which takes about 15 seconds. Reload the page to see any change.
 
 ### Settings
 

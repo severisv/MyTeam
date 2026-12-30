@@ -2,6 +2,7 @@ module MyTeam.News.Pages.Components
 
 open Giraffe.ViewEngine
 open MyTeam
+open Shared
 open Shared.Domain
 open Shared.Domain.Members
 open MyTeam.News
@@ -38,32 +39,58 @@ let adminMenu (user: User option) =
             None)
     |> Option.defaultValue empty
 
-let articleNav db (club: Club) =
+let private shortDate (date: System.DateTime) =
+    let format =
+        if date.Year = System.DateTime.Now.Year then
+            "d. MMM"
+        else
+            "d. MMM yyyy"
+
+    date.ToString(format, System.Globalization.CultureInfo.CurrentCulture)
+
+let private thumbnail ctx =
+    Images.getArticle
+        ctx
+        (fun o ->
+            { o with
+                Format = Some Jpg
+                Quality = 85
+                Width = Some 480
+                Height = Some 240 })
+
+/// The newest articles. The article being read, if any, is highlighted.
+let latestNews (ctx: HttpContext) (club: Club) currentArticle =
     let articles =
-        Queries.listArticles db club.Id { Skip = 0; Take = 10 }
-        |> fun a -> a.Items
+        Queries.listArticles ctx.Database club.Id { Skip = 0; Take = 15 }
 
-    block [] [
-        div
-            [ _class "articleNav " ]
-            (articles
-             |> List.groupBy (fun a ->
-                 sprintf "%s %i" (a.Published.ToString("MMMM", System.Globalization.CultureInfo.CurrentCulture)) a.Published.Year)
-             |> List.map (fun (key, values) ->
-                 ul
-                     [ _class "nav nav-list" ]
-                     ([ li [ _class "nav-header" ] [
-                            encodedText <| string key
-                        ] ]
-                      @ (values
-                         |> List.map (fun article ->
-                             li [] [
-                                 a [ _href <| articleUrl article ] [
-                                     encodedText <| truncate 50 article.Headline
-                                 ]
-                             ])))))
+    block [ _class "latestNews" ] [
+        ul [ _class "nav nav-list" ] [
+            li [ _class "nav-header" ] [
+                encodedText "Siste nyheter"
+            ]
+            yield!
+                articles.Items
+                |> List.map (fun article ->
+                    let isCurrent = currentArticle = Some article.Name
+
+                    li [] [
+                        a [ _href <| articleUrl article
+                            _class (isCurrent =? ("latestNews-item active", "latestNews-item"))
+                            if isCurrent then
+                                attr "aria-current" "page" ] [
+                            img [ _src <| thumbnail ctx article.Image
+                                  _alt ""
+                                  attr "loading" "lazy" ]
+                            div [ _class "latestNews-headline" ] [
+                                encodedText article.Headline
+                            ]
+                            div [ _class "latestNews-date" ] [
+                                encodedText <| shortDate article.Published
+                            ]
+                        ]
+                    ])
+        ]
     ]
-
 
 let tinyMceScripts =
     let elementId = ".tinymce"

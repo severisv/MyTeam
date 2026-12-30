@@ -100,11 +100,50 @@ p.news-author {
   text-align: center;
 }
 
-.articleNav .nav-list:not(:last-of-type) {
-  margin-bottom: 1em;
+.latestNews .nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: @space-5;
+  // Line the content up with the heading, and let the hover background go outside it
+  margin: 0 -@space-10;
+
+  // The clearfix on .nav would count as flex items and get a gap too
+  &:before,
+  &:after {
+    display: none;
+  }
+
+  li.nav-header {
+    padding-left: @space-10;
+    margin-bottom: 0;
+  }
+
+  a.latestNews-item {
+    display: flex;
+    flex-direction: column;
+    gap: @space-5;
+    padding: @space-10;
+    line-height: 1.3;
+  }
+
+  img {
+    width: 100%;
+    aspect-ratio: 2;
+    object-fit: cover;
+    border-radius: 4px;
+  }
 }
 
-.articleNav .nav-list li {
-  line-height: 1.25;
-  margin-bottom: 0.25em;
+.latestNews-headline {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.latestNews-date {
+  font-size: @font-size-12;
+  font-weight: 400;
+  color: @text-subtle;
 }

@@ -126,6 +126,7 @@ Client components are mostly class-style `komponent<Props, State>` (`util/ReactH
 - The only exception to the color rules is the first part of `lib/datepicker.less`, which is copied from react-datepicker.
 - **Use the size variables** in `src/server/client/stylesheets/constants/sizes.less` for all new styles. The number in each name is the size in pixels, and the value is in `rem`. The root font size is 10px, so `1rem` is 10px, not 16px.
   - **Spacing** (`margin`, `padding`, `gap`): use `@space-10`, `@space-20`, `@space-30` and so on. 10px and 20px are the normal choices. Use `@space-5` only for tight gaps. For negative values, write `-@space-10`.
+  - **Space between siblings**: use a flex or grid container with `gap`, not a margin on each item. A margin also adds unwanted space after the last item. On elements with a clearfix, such as `.nav`, hide `:before` and `:after`, because they count as flex items and get a gap too.
   - **Font sizes**: use `@font-size-12` to `@font-size-30`. This is a fixed set. Pick the closest size, and don't add a new one unless the user asks for it.
 - **Don't use `em` in new styles**, because it compounds when elements are nested. For other dimensions, such as widths and heights, use `rem`. `px` is fine for borders, border radius, shadows and media queries.
 - Many existing styles still use `em` and hardcoded `px`. Don't copy them, and don't refactor them unless the user asks. When you change a spacing or font-size value in an existing rule, switch that value to a variable. An `em` value is relative to the element's font size, so work out its size in pixels first.
@@ -135,6 +136,16 @@ Client components are mostly class-style `komponent<Props, State>` (`util/ReactH
 - .NET tools are pinned in `.config/dotnet-tools.json` (Fable, dotnet-ef, Fantomas, Femto). Run `dotnet tool restore` first.
 - The .NET version appears in `global.json`, `build.fsproj`, `src/server/server.fsproj`, `src/database/Migrations.csproj`, the `Dockerfile` and both CI workflows. Change them together.
 - `src/client/package.json` and `src/server/package.json` are separate npm projects. Install packages in the one that uses them.
+
+## Running locally for testing
+
+When the user wants to test in the browser, start all three watchers in the background, from the repository root. The site is on http://localhost:5080.
+
+- Server: `dotnet watch --non-interactive --project src/server run --launch-profile server-readonly`. F# changes rebuild and restart it, in about 15 seconds.
+- JS/CSS: `npm --prefix src/server run watch`
+- Fable client: `npm --prefix src/client run watch`
+
+Keep the `server-readonly` profile unless the user asks for writes. Stop the server watcher before running `dotnet build` or `dotnet test`, because the running server locks its output files. The watchers write development bundles to `wwwroot/compiled`.
 
 ## Verifying changes
 
