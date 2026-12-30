@@ -123,6 +123,7 @@ Client components are mostly class-style `komponent<Props, State>` (`util/ReactH
 
 - **Always use the color variables** in `src/server/client/stylesheets/constants/colours.less`. Never hardcode a color (hex, `rgb()`, `rgba()` or a name such as `white`) anywhere else. For shades and transparency, use a LESS function on a variable, such as `darken(@blueLight, 10)` or `fade(@black, 7)`.
 - Use an existing variable if one fits. If none does, add a named one to `colours.less` and use that.
+- The only exception is the first part of `lib/datepicker.less`, which is copied from react-datepicker.
 
 ### Dependencies and versions
 

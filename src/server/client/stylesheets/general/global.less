@@ -63,7 +63,7 @@ h1, h3 {
 }
 
 .list-users li:nth-child(odd) {
-  background-color: rgba(0, 0, 0, 0.05);
+  background-color: fade(@pureBlack, 5);
 }
 
 .list-users .btn {
@@ -99,7 +99,7 @@ hr.sm {
   height: 2em;
   color: @link-color;
   option {
-    background: rgba(0, 0, 0, 0.1);
+    background: fade(@pureBlack, 10);
     -moz-appearance: none;
     -webkit-appearance: none;
     appearance: none;
@@ -146,6 +146,6 @@ hr.sm {
 
 div.tox-tinymce {
   border-radius: 4px;
-  border: 1px solid #ccc;
+  border: 1px solid @border-input;
 }
 
