@@ -136,6 +136,16 @@ Client components are mostly class-style `komponent<Props, State>` (`util/ReactH
 - The .NET version appears in `global.json`, `build.fsproj`, `src/server/server.fsproj`, `src/database/Migrations.csproj`, the `Dockerfile` and both CI workflows. Change them together.
 - `src/client/package.json` and `src/server/package.json` are separate npm projects. Install packages in the one that uses them.
 
+## Running locally for testing
+
+When the user wants to test in the browser, start all three watchers in the background, from the repository root. The site is on http://localhost:5080.
+
+- Server: `dotnet watch --non-interactive --project src/server run --launch-profile server-readonly`. F# changes rebuild and restart it, in about 15 seconds.
+- JS/CSS: `npm --prefix src/server run watch`
+- Fable client: `npm --prefix src/client run watch`
+
+Keep the `server-readonly` profile unless the user asks for writes. Stop the server watcher before running `dotnet build` or `dotnet test`, because the running server locks its output files. The watchers write development bundles to `wwwroot/compiled`.
+
 ## Verifying changes
 
 The automated tests in `tests/server.Tests` cover read-only mode and some server behaviour. They use in-memory SQLite and need no database, network or secrets.
