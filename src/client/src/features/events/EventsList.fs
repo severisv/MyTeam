@@ -391,7 +391,9 @@ let EventsList =
                                                 Collapsible.collapsible
                                                     Collapsed
                                                     [ span [ Class "flex-2" ] [
-                                                          str <| sprintf "Oppmøte (%i)" didAttend.Length
+                                                          b [] [
+                                                              str <| sprintf "Oppmøte (%i)" didAttend.Length
+                                                          ]
                                                       ] ]
                                                     [ div [ Class "event-attendees " ] [
                                                           hr [ Class "sm" ]
