@@ -12,22 +12,32 @@ open MyTeam.Views.BaseComponents
 
 let articleUrl (article: Article) = sprintf "/nyheter/vis/%O" article.Name
 
-let newArticleButton (user: User option) =
+let adminMenu (user: User option) =
     user
-    => (fun user ->
+    |> Option.bind (fun user ->
         if
             user.IsInRole [
                 Role.Admin
                 Role.Skribent
                 Role.Trener
             ] then
-            a [ _href "/nyheter/ny"
-                _class "btn btn-primary latestNews-new" ] [
-                i [ _class "fa fa-plus" ] []
-                encodedText " Skriv ny artikkel"
-            ]
+            Some
+            <| block [] [
+                ul [ _class "nav nav-list" ] [
+                    li [ _class "nav-header" ] [
+                        encodedText "Admin"
+                    ]
+                    li [] [
+                        a [ _href "/nyheter/ny" ] [
+                            i [ _class "fa fa-plus" ] []
+                            encodedText " Skriv ny artikkel"
+                        ]
+                    ]
+                ]
+               ]
         else
-            empty)
+            None)
+    |> Option.defaultValue empty
 
 let private shortDate (date: System.DateTime) =
     let format =
@@ -49,12 +59,11 @@ let private thumbnail ctx =
                 Height = Some 240 })
 
 /// The newest articles. The article being read, if any, is highlighted.
-let private latestNews (ctx: HttpContext) (club: Club) currentArticle top bottom =
+let private latestNews (ctx: HttpContext) (club: Club) currentArticle footer =
     let articles =
-        Queries.listArticles ctx.Database club.Id { Skip = 0; Take = 6 }
+        Queries.listArticles ctx.Database club.Id { Skip = 0; Take = 15 }
 
     block [ _class "latestNews" ] [
-        top
         ul [ _class "nav nav-list" ] [
             li [ _class "nav-header" ] [
                 encodedText "Siste nyheter"
@@ -81,19 +90,18 @@ let private latestNews (ctx: HttpContext) (club: Club) currentArticle top bottom
                         ]
                     ])
         ]
-        bottom
+        footer
     ]
 
 /// For the news front page, which already lists every article
-let frontPageSidebar ctx club user =
-    latestNews ctx club None (newArticleButton user) empty
+let frontPageSidebar ctx club =
+    latestNews ctx club None empty
 
 let articleSidebar ctx club currentArticle =
     latestNews
         ctx
         club
         currentArticle
-        empty
         (a [ _href "/"
              _class "underline link-blue latestNews-all" ] [
             encodedText "Se alle nyheter"

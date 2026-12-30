@@ -83,7 +83,8 @@ let view (club: Club) (user: User option) getPaginationOptions (ctx: HttpContext
                   ))
          @ [ pagination articles ])
       sidebar [] [
-          Components.frontPageSidebar ctx club user
+          Components.adminMenu user
+          Components.frontPageSidebar ctx club
       ] ]
     |> layout
         club
