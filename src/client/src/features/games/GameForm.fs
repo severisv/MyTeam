@@ -132,11 +132,11 @@ let element =
                             ] }
             errorState.current => Alerts.danger
             form [ formLayout ] [
-                div [ Class "form-group" ] [
-                    label [ Class "control-label col-sm-2" ] [
+                div [ Class "form-group form-row form-row--2" ] [
+                    label [ Class "control-label" ] [
                         Icons.team "Lag"
                     ]
-                    div [ Class "col-sm-7" ] [
+                    div [] [
                         selectInput
                             [ Value state.Team
                               OnChange (fun e ->
@@ -145,7 +145,7 @@ let element =
                             (props.Teams
                              |> List.map (fun p -> { Name = p.Name; Value = p.Id }))
                     ]
-                    checkboxInput [ Class "col-sm-3" ] [ str "Hjemme" ] state.IsHomeGame (fun value ->
+                    checkboxInput [ Class "gameForm-isHomeGame" ] [ str "Hjemme" ] state.IsHomeGame (fun value ->
                         setFormValue (fun form -> { form with IsHomeGame = value }))
                 ]
 

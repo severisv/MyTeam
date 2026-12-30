@@ -208,8 +208,8 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
                               encodedText "Ingen kampdata tilgjengelig for dette laget."
                           ]
                       | Some data ->
-                          div [ _class "row" ] [
-                              div [ _class "col-md-6" ] [
+                          div [ _class "columns-wide" ] [
+                              div [] [
                                   div [ _class "panel panel-default" ] [
                                       div [ _class "panel-heading" ] [
                                           h3 [ _class "panel-title" ] [
@@ -267,7 +267,7 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
                                       ]
                                   ]
                               ]
-                              div [ _class "col-md-6" ] [
+                              div [] [
                                   div [ _class "panel panel-default" ] [
                                       div [ _class "panel-heading" ] [
                                           h3 [ _class "panel-title" ] [
@@ -313,8 +313,8 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
                                   br []
 
                                   // Most Played With
-                                  div [ _class "row" ] [
-                                      div [ _class "col-md-4" ] [
+                                  div [ _class "columns-wide columns-wide--3" ] [
+                                      div [] [
                                           div [ _class "panel panel-default" ] [
                                               div [ _class "panel-heading" ] [
                                                   h4 [ _class "panel-title" ] [
@@ -350,7 +350,7 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
                                       ]
 
                                       // Highest Winrate
-                                      div [ _class "col-md-4" ] [
+                                      div [] [
                                           div [ _class "panel panel-default" ] [
                                               div [ _class "panel-heading" ] [
                                                   h4 [ _class "panel-title" ] [
@@ -391,7 +391,7 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
                                       ]
 
                                       // Lowest Winrate
-                                      div [ _class "col-md-4" ] [
+                                      div [] [
                                           div [ _class "panel panel-default" ] [
                                               div [ _class "panel-heading" ] [
                                                   h4 [ _class "panel-title" ] [
@@ -433,8 +433,8 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
                                   ]
 
                                   // Assist relationships row
-                                  div [ _class "row" ] [
-                                      div [ _class "col-md-4" ] [
+                                  div [ _class "columns-wide columns-wide--3" ] [
+                                      div [] [
                                           div [ _class "panel panel-default" ] [
                                               div [ _class "panel-heading" ] [
                                                   h4 [ _class "panel-title" ] [
@@ -470,7 +470,7 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
                                           ]
                                       ]
 
-                                      div [ _class "col-md-4" ] [
+                                      div [] [
                                           div [ _class "panel panel-default" ] [
                                               div [ _class "panel-heading" ] [
                                                   h4 [ _class "panel-title" ] [
@@ -506,7 +506,7 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
                                           ]
                                       ]
 
-                                      div [ _class "col-md-4" ] [
+                                      div [] [
                                           div [ _class "panel panel-default" ] [
                                               div [ _class "panel-heading" ] [
                                                   h4 [ _class "panel-title" ] [

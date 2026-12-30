@@ -205,16 +205,15 @@ type SelectSquad(props) =
                     ]
                 ]
 
-                div [ Class "row" ] [
-                    div [ Class "col-sm-6 col-xs-12" ] [
+                div [ Class "columns" ] [
+                    div [] [
                         listPlayers ``Påmeldte spillere`` Open
                         listPlayers ``Kan ikke`` Open
                         listPlayers ``Ikke svart`` Open
                         listPlayers ``Øvrige ikke svart`` Collapsed
                     ]
 
-                    div [ Class "col-sm-6 col-xs-12 "
-                          Style [ MarginTop 20 ] ] [
+                    div [ Style [ MarginTop 20 ] ] [
                         h2 [] [
                             str <| sprintf "Tropp (%i)" squad.Length
                         ]

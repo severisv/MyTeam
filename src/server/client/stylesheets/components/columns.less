@@ -1,0 +1,25 @@
+/* Equal columns beside each other, stacked on narrow screens */
+.equal-columns(@count) {
+  grid-template-columns: repeat(@count, minmax(0, 1fr));
+}
+
+.columns,
+.columns-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 30px;
+}
+
+// Two columns from tablet size
+.columns {
+  .r-above-xs({ .equal-columns(2); });
+}
+
+// For wider content: two or three columns from desktop size
+.columns-wide {
+  .r-above(992px, { .equal-columns(2); });
+}
+
+.columns-wide--3 {
+  .r-above(992px, { .equal-columns(3); });
+}

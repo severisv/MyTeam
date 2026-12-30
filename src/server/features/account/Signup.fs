@@ -51,7 +51,7 @@ let view model (errors: ValidationError list) (club: Club) (user: User option) (
               block [] [
                   h4 [] [ str "Opprett en brukerkonto" ]
                   form [ _method "post"
-                         _class "form-horizontal"
+                         _class "form-rows"
                          _action <| sprintf "/konto/ny%s" returnUrl
                          attr "" "novalidate" ] [
                       !!(Forms.formRow [ Forms.Horizontal 3 ] [] [ validationMessage "" ])

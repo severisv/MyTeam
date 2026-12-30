@@ -218,14 +218,14 @@ let element =
                       ] ]
 
                 props.Training.IsNone
-                &? div [ Class "form-group" ] [
-                    label [ Class "control-label col-sm-2" ] [
+                &? div [ Class "form-group form-row form-row--2" ] [
+                    label [ Class "control-label" ] [
                         Icons.refresh "Gjentakende"
                     ]
-                    checkboxInput [ Class "col-sm-1" ] [] recurringState.current.IsRecurring (fun value ->
+                    checkboxInput [ Class "trainingForm-isRecurring" ] [] recurringState.current.IsRecurring (fun value ->
                         recurringState.update (fun form -> { form with IsRecurring = value }))
                     recurringState.current.IsRecurring
-                    &? div [ Class "col-sm-9" ] [
+                    &? div [] [
                         dateInput [
                             Value recurringState.current.Until
                             Validation validation.["UntilDate"]
@@ -233,8 +233,8 @@ let element =
                         ]
                        ]
                    ]
-                div [ Class "form-group" ] [
-                    div [ Class "col-sm-10 col-sm-offset-2" ] [
+                div [ Class "form-group form-row form-row--2" ] [
+                    div [ Class "form-row-input" ] [
                         recurringState.current.IsRecurring
                         &? fr
                             []

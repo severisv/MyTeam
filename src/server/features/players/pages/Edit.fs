@@ -56,8 +56,8 @@ let view (club: Club) (user: User option) urlName (ctx: HttpContext) =
 
         [ mtMain [] [
               block [] [
-                  div [ _class "row" ] [
-                      div [ _class "col-sm-6 col-md-6 col-lg-6 picture-frame" ] [
+                  div [ _class "columns" ] [
+                      div [ _class "picture-frame" ] [
                           div [ _class "cloudinary-preview editPlayer-image" ] [
                               img [
                                   _src
@@ -74,7 +74,7 @@ let view (club: Club) (user: User option) urlName (ctx: HttpContext) =
                           ]
                           div [ _class "clearfix" ] []
                       ]
-                      div [ _class "col-sm-6 col-md-6 col-lg-6 player-info" ] [
+                      div [ _class "player-info" ] [
                           Client.isomorphicView
                               Client.Features.Players.Form.containerId
                               Client.Features.Players.Form.element

@@ -67,14 +67,14 @@ let view (club: Club) (user: User option) urlName (ctx: HttpContext) =
 
         [ mtMain [] [
               block [] [
-                  div [ _class "row" ] [
-                      div [ _class "col-sm-6 col-md-6 col-lg-6 picture-frame" ] [
+                  div [ _class "columns" ] [
+                      div [ _class "picture-frame" ] [
                           img [
                               _src
                               <| Images.getMember ctx (fun o -> { o with Width = Some 1024 }) player.Image player.FacebookId
                           ]
                       ]
-                      div [ _class "col-sm-6 col-md-6 col-lg-6 player-info" ] [
+                      div [ _class "player-info" ] [
                           (match user with
                            | Some user when
                                (user.Id = player.Id

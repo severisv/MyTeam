@@ -120,8 +120,6 @@ let configureApp (app: IApplicationBuilder) =
     if ReadOnlyDatabase.isEnabled (app.ApplicationServices.GetRequiredService<IConfiguration>()) then
         logger.LogWarning("Database mode: READ-ONLY. Migrations are skipped and writes are blocked.")
     else
-        logger.LogInformation("Database mode: read-write. Migrations are applied at startup.")
-
         // Create a scope to resolve scoped services
         use scope = app.ApplicationServices.CreateScope()
         let dbContext = scope.ServiceProvider.GetService<ApplicationDbContext>()

@@ -36,10 +36,10 @@ let view (club: Club) user status (ctx: HttpContext) =
     [ mtMain [] [
           block [] [
               div
-                  [ _class "row" ]
+                  [ _class "player-grid" ]
                   (players
                    |> List.map (fun player ->
-                       div [ _class "col-lg-3 col-md-4 col-xs-4 text-center mt-playerWrapper" ] [
+                       div [ _class "text-center" ] [
                            a [ _class "mt-player-container"
                                _href <| showPlayerUrl player.UrlName ] [
                                div [ _class "image-container" ] [

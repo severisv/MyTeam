@@ -57,7 +57,7 @@ let view model (errors: ValidationError list) (club: Club) (user: User option) (
                    _id "mt-login" ] [
               block [] [
                   form [ _method "post"
-                         _class "form-horizontal"
+                         _class "form-rows"
                          _action
                          <| sprintf "/konto/innlogging/ekstern%s" returnUrl ] [
                       div [] [
@@ -85,7 +85,7 @@ let view model (errors: ValidationError list) (club: Club) (user: User option) (
                       str "Logg inn med lokal brukerkonto"
                   ]
                   form [ _method "post"
-                         _class "form-horizontal"
+                         _class "form-rows"
                          _action <| sprintf "/konto/innlogging%s" returnUrl
                          attr "" "novalidate" ] [
                       !!(Forms.formRow [ Forms.Horizontal 2 ] [] [ validationMessage "" ])
@@ -130,18 +130,18 @@ let view model (errors: ValidationError list) (club: Club) (user: User option) (
                             ] ])
                   ]
                   br []
-                  p [ _class "col-md-offset-2 col-sm-offset-0" ] [
+                  p [ _class "login-link" ] [
                       a [ _href <| sprintf "/konto/ny%s" returnUrl ] [
                           str "Registrer ny bruker"
                       ]
                   ]
-                  p [ _class "col-md-offset-2 col-sm-offset-0" ] [
+                  p [ _class "login-link" ] [
                       a [ _href
                           <| sprintf "/konto/glemt-passord%s" returnUrl ] [
                           str "Glemt passordet?"
                       ]
                   ]
-                  p [ _class "col-md-offset-2 col-sm-offset-0" ] [
+                  p [ _class "login-link" ] [
                       a [ _href "/personvern" ] [
                           str "Personvern"
                       ]
@@ -284,7 +284,7 @@ let signupExternalView model (errors: ValidationError list) (club: Club) (user: 
               block [] [
                   h4 [] [ str "Opprett en brukerkonto" ]
                   form [ _method "post"
-                         _class "form-horizontal"
+                         _class "form-rows"
                          _action
                          <| $"/konto/innlogging/ekstern/ny%s{returnUrl}"
                          attr "" "novalidate" ] [

@@ -1,4 +1,22 @@
-﻿/* Main */
+﻿/* Centers the content and limits its width */
+.page-width {
+  display: flow-root;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 15px;
+  padding-right: 15px;
+
+  .r-above(768px, {width: 750px;});
+  .r-above(992px, {width: 970px;});
+  .r-above(1200px, {width: 1170px;});
+  .r-above-lg({width: 1400px;});
+}
+
+.login-link {
+  .r-above(992px, {margin-left: percentage((2 / 12));});
+}
+
+/* Main */
 #main-container {
   padding: 0;
 }

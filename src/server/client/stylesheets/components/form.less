@@ -1,0 +1,60 @@
+/* Rows with the label beside the input from tablet size and up, and above it on phones.
+   Markup comes from Forms.fs. */
+.form-rows .control-label {
+  .r-under-xs({
+    line-height: 2.4em;
+    margin-bottom: 0;
+  });
+
+  .r-above-xs({
+    padding-top: 7px; // Lines the text up with the input
+    margin-bottom: 0;
+    text-align: right;
+  });
+}
+
+.form-row {
+  display: flow-root;
+  --row-gap: 30px;
+  // A share of the row in twelfths, gaps included
+  --twelfth: calc((100% + var(--row-gap)) / 12);
+
+  .r-above-xs({
+    display: flex;
+    align-items: flex-start;
+    gap: var(--row-gap);
+
+    > .control-label:first-child {
+      flex: none;
+      width: calc(var(--twelfth) * var(--label-share) - var(--row-gap));
+    }
+
+    > div {
+      flex: 1;
+      min-width: 0;
+    }
+
+    // For rows without a label
+    > .form-row-input {
+      margin-left: calc(var(--twelfth) * var(--label-share));
+    }
+  });
+}
+
+.form-row--2 { --label-share: 2; }
+.form-row--3 { --label-share: 3; }
+.form-row--4 { --label-share: 4; }
+
+.gameForm-isHomeGame,
+.trainingForm-isRecurring {
+  .r-above-xs({ flex: none; });
+}
+
+.gameForm-isHomeGame {
+  .r-above-xs({ width: calc(var(--twelfth) * 3 - var(--row-gap)); });
+}
+
+.trainingForm-isRecurring {
+  .r-under-xs({ margin-left: 30px; });
+  .r-above-xs({ width: calc(var(--twelfth) - var(--row-gap)); });
+}

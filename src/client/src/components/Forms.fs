@@ -18,6 +18,8 @@ let (|IsHTMLAttr|_|) (attr: IHTMLProp) =
 
 
 type FormProps =
+    /// Labels beside the inputs from tablet size and up. The number is the label's share of the width, in twelfths:
+    /// 2, 3 or 4 on a row (see form.less).
     | Horizontal of int
     interface IHTMLProp
 
@@ -32,7 +34,7 @@ let form (props: IHTMLProp list) children =
          |> mergeClasses [
              Class(
                  match horizontal with
-                 | Some (Horizontal h) -> "form-horizontal"
+                 | Some (Horizontal _) -> "form-rows"
                  | _ -> ""
              )
             ])
@@ -45,24 +47,16 @@ let formRow (props: IHTMLProp list) lbl input =
         |> Option.map (fun p -> p :?> FormProps)
 
     div
-        (props |> mergeClasses [ Class "form-group" ])
-        [ label
-              [ Class
-                <| sprintf
-                    "control-label %s"
-                    (horizontal
-                     |> function
-                         | Some (Horizontal h) -> sprintf "col-sm-%i" h
-                         | None -> "") ]
-              lbl
-          div
-              [ Class(
-                    horizontal
-                    |> function
-                        | Some (Horizontal h) -> sprintf "col-sm-%i" (12 - h)
-                        | None -> ""
-                ) ]
-              input ]
+        (props
+         |> mergeClasses [
+             Class(
+                 match horizontal with
+                 | Some (Horizontal h) -> sprintf "form-group form-row form-row--%i" h
+                 | None -> "form-group"
+             )
+            ])
+        [ label [ Class "control-label" ] lbl
+          div [] input ]
 
 type InputState = { IsTouched: bool }
 
