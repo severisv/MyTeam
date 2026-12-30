@@ -6,9 +6,9 @@
   display: none;
   max-width: 276px;
   padding: 1px;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: @fontLight;
   font-style: normal;
-  font-weight: 400;
+  font-weight: 300;
   line-height: 1.42857143;
   line-break: auto;
   text-align: left;
@@ -24,8 +24,7 @@
   font-size: 14px;
   background-color: @white;
   background-clip: padding-box;
-  border: 1px solid fade(@pureBlack, 20);
-  border-radius: 6px;
+  border: 0;
   box-shadow: 0 5px 10px fade(@pureBlack, 20);
 
   &.top {
@@ -83,7 +82,7 @@
     top: 50%;
     left: -11px;
     margin-top: -11px;
-    border-right-color: fade(@pureBlack, 25);
+    border-right-color: fade(@white, 25);
     border-left-width: 0;
   }
 

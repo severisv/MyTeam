@@ -31,3 +31,16 @@ tbody.collapse.in {
   transition-duration: 0.35s;
   transition-timing-function: ease;
 }
+
+// On phones, app.js opens and closes these by changing aria-expanded
+.r-under-xs({
+  div.navbar-collapse[aria-expanded=false],
+  div.panel-collapse[aria-expanded=false] {
+    display: none;
+  }
+
+  div.navbar-collapse[aria-expanded=true],
+  div.panel-collapse[aria-expanded=true] {
+    height: auto !important;
+  }
+});

@@ -63,18 +63,6 @@
   z-index: 1030;
 }
 
-.navbar-fixed-top .navbar-collapse,
-.navbar-fixed-bottom .navbar-collapse {
-  max-height: 340px;
-}
-
-@media (max-device-width: 480px) and (orientation: landscape) {
-  .navbar-fixed-top .navbar-collapse,
-  .navbar-fixed-bottom .navbar-collapse {
-    max-height: 200px;
-  }
-}
-
 @media (min-width: 768px) {
   .navbar-fixed-top,
   .navbar-fixed-bottom {
@@ -95,10 +83,9 @@
 
 .navbar-brand {
   float: left;
-  height: 50px;
-  padding: 15px 15px;
-  font-size: 18px;
+  margin-right: 10px;
   line-height: 20px;
+  .r-above-xs({ margin-left: -15px; });
 
   &:hover,
   &:focus {
@@ -107,6 +94,42 @@
 
   > img {
     display: block;
+  }
+}
+
+.navbar {
+  // The menu goes all the way to the edges on phones
+  .navbar-header,
+  .navbar-collapse {
+    .r-under-xs({
+      margin-left: -15px;
+      margin-right: -15px;
+    });
+  }
+
+  h1, h2, h3, h4, h5, p, a {
+    font-size: 150%;
+  }
+
+  .navbar-brand,
+  .navbar-nav li a {
+    height: 50px;
+    padding: 8px;
+
+    img {
+      height: 100%;
+    }
+
+    .r-above-xs({
+      height: 80px;
+      padding-top: 0;
+      line-height: 80px;
+
+      img {
+        height: 86%;
+        margin-top: 10px;
+      }
+    });
   }
 }
 
@@ -148,8 +171,6 @@
   margin: 7.5px -15px;
 
   > li > a {
-    padding-top: 10px;
-    padding-bottom: 10px;
     line-height: 20px;
   }
 }
@@ -167,10 +188,7 @@
     }
 
     .open .dropdown-menu > li > a {
-      padding: 5px 15px 5px 25px;
-    }
-
-    .open .dropdown-menu > li > a {
+      padding: 0;
       line-height: 20px;
     }
 
@@ -188,11 +206,6 @@
 
     > li {
       float: left;
-    }
-
-    > li > a {
-      padding-top: 15px;
-      padding-bottom: 15px;
     }
   }
 }
@@ -223,20 +236,13 @@
 }
 
 .navbar-inverse {
+  color: @team-primary;
+  text-shadow: 0 1px 0 fade(@white, 10);
   background-color: @team-secondary;
   border-color: @team-secondary;
 
-  .navbar-brand {
-    color: @team-primary;
-  }
-
-  .navbar-brand:hover,
-  .navbar-brand:focus {
-    color: @white;
-    background-color: transparent;
-  }
-
-  .navbar-nav > li > a {
+  .navbar-header a,
+  .navbar-nav a {
     color: @team-primary;
   }
 
@@ -246,11 +252,16 @@
     background-color: transparent;
   }
 
-  .navbar-nav > .active > a,
-  .navbar-nav > .active > a:hover,
-  .navbar-nav > .active > a:focus {
-    color: @white;
+  .navbar-nav > .active > a {
     background-color: @navbar-active;
+
+    &:hover {
+      background-color: @navbar-active;
+    }
+
+    &:focus {
+      background-color: @team-secondary;
+    }
   }
 
   .navbar-nav > .disabled > a,
@@ -263,7 +274,6 @@
   .navbar-nav > .open > a,
   .navbar-nav > .open > a:hover,
   .navbar-nav > .open > a:focus {
-    color: @white;
     background-color: @navbar-active;
   }
 }

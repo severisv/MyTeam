@@ -21,6 +21,7 @@ label {
   display: inline-block;
   max-width: 100%;
   margin-bottom: 5px;
+  font-family: @fontBold;
   font-weight: 700;
 }
 
@@ -123,6 +124,14 @@ fieldset[disabled] .form-control {
 
 textarea.form-control {
   height: auto;
+}
+
+input.form-control[type="checkbox"] {
+  display: inline;
+  width: 33px;
+  height: 33px;
+  margin: 0 0 2px;
+  vertical-align: top;
 }
 
 @media screen and (-webkit-min-device-pixel-ratio: 0) {

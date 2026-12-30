@@ -13,6 +13,7 @@
   font-size: 14px;
   line-height: 1.42857143;
   border-radius: 4px;
+  transition: all 0.2s ease-out;
   -webkit-user-select: none;
   user-select: none;
 
@@ -21,6 +22,11 @@
   &.active:focus {
     outline: 5px auto -webkit-focus-ring-color;
     outline-offset: -2px;
+  }
+
+  // Only for keyboard navigation, not after a click or tap
+  &:focus:not(:focus-visible) {
+    outline: none;
   }
 
   &:hover,
@@ -40,13 +46,9 @@
 .btn.disabled,
 .btn[disabled],
 fieldset[disabled] .btn {
-  cursor: not-allowed;
-  opacity: 0.65;
+  cursor: default;
+  opacity: 0.5;
   box-shadow: none;
-}
-
-a.btn.disabled,
-fieldset[disabled] a.btn {
   pointer-events: none;
 }
 
@@ -98,15 +100,16 @@ fieldset[disabled] a.btn {
 .button-variant-filled(danger; @redLight; darken(@redLight, 5));
 
 .btn-lg {
-  padding: 10px 16px;
-  font-size: 18px;
+  min-width: 6em;
+  padding: 0.8em 1.6em;
+  font-family: @fontBold;
+  font-size: 1em;
+  font-weight: 700;
   line-height: 1.3333333;
-  border-radius: 6px;
 }
 
 .btn-sm {
   padding: 5px 10px;
   font-size: 12px;
   line-height: 1.5;
-  border-radius: 3px;
 }
