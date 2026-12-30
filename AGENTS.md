@@ -123,7 +123,12 @@ Client components are mostly class-style `komponent<Props, State>` (`util/ReactH
 
 - **Always use the color variables** in `src/server/client/stylesheets/constants/colours.less`. Never hardcode a color (hex, `rgb()`, `rgba()` or a name such as `white`) anywhere else. For shades and transparency, use a LESS function on a variable, such as `darken(@blueLight, 10)` or `fade(@black, 7)`.
 - Use an existing variable if one fits. If none does, add a named one to `colours.less` and use that.
-- The only exception is the first part of `lib/datepicker.less`, which is copied from react-datepicker.
+- The only exception to the color rules is the first part of `lib/datepicker.less`, which is copied from react-datepicker.
+- **Use the size variables** in `src/server/client/stylesheets/constants/sizes.less` for all new styles. The number in each name is the size in pixels, and the value is in `rem`. The root font size is 10px, so `1rem` is 10px, not 16px.
+  - **Spacing** (`margin`, `padding`, `gap`): use `@space-10`, `@space-20`, `@space-30` and so on. 10px and 20px are the normal choices. Use `@space-5` only for tight gaps. For negative values, write `-@space-10`.
+  - **Font sizes**: use `@font-size-12` to `@font-size-30`. This is a fixed set. Pick the closest size, and don't add a new one unless the user asks for it.
+- **Don't use `em` in new styles**, because it compounds when elements are nested. For other dimensions, such as widths and heights, use `rem`. `px` is fine for borders, border radius, shadows and media queries.
+- Many existing styles still use `em` and hardcoded `px`. Don't copy them, and don't refactor them unless the user asks. When you change a spacing or font-size value in an existing rule, switch that value to a variable. An `em` value is relative to the element's font size, so work out its size in pixels first.
 
 ### Dependencies and versions
 
