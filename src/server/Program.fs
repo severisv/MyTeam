@@ -125,8 +125,14 @@ let configureApp (app: IApplicationBuilder) =
         let dbContext = scope.ServiceProvider.GetService<ApplicationDbContext>()
         dbContext.Database.Migrate()
 
+    let staticFiles = StaticFileOptions()
+
+    // The asset URLs have no version hash in development, so make the browser check for a newer file on every load
+    if env.IsDevelopment() then
+        staticFiles.OnPrepareResponse <- fun file -> file.Context.Response.Headers.["Cache-Control"] <- "no-cache"
+
     app
-        .UseStaticFiles()
+        .UseStaticFiles(staticFiles)
         .UseAuthentication()
         .UseAuthorization()
     |> ignore
