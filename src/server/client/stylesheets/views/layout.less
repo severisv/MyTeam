@@ -69,11 +69,11 @@ div.mt-main--narrow + div.mt-sidebar {
     fade(lighten(@team-primary, 5), 80) 0,
     fade(lighten(@team-primary, 5), 95) 100%
   );
-  color: white;
+  color: @white;
   z-index: 1;
   padding-top: 1em;
   padding-bottom: 1em;
-  text-shadow: 0 2px 1px rgba(0, 0, 0, 0.1);
+  text-shadow: 0 2px 1px fade(@pureBlack, 10);
   font-weight: 300;
   margin-bottom: 1em;
 
@@ -84,7 +84,7 @@ div.mt-main--narrow + div.mt-sidebar {
 
   p {
     font-size: 150%;
-    color: darken(white, 15%);
+    color: darken(@white, 15%);
   }
 
   p,
@@ -153,7 +153,7 @@ button.edit-link {
 .notification-button .dropdown-menu {
   color: @black-faded;
   border-radius: 0;
-  background: lighten(black, 92);
+  background: lighten(@pureBlack, 92);
 }
 .notification-button .dropdown-menu p {
   font-size: 1.2em;
@@ -166,7 +166,7 @@ button.edit-link {
 .navbar .navbar-nav.notification-button .dropdown-menu li {
   transition: background 0.3s ease-out;
   &:hover {
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: fade(@white, 10);
   }
 }
 

@@ -1,5 +1,5 @@
 import 'font-awesome/css/font-awesome.css'
-import 'bootstrap/dist/css/bootstrap.css'
+import '../stylesheets/base/index.less'
 import '../stylesheets/style.less'
 import './popover'
 import './tablesorter'
@@ -9,7 +9,7 @@ import './upload'
 // All listeners are delegated from the document, so they also work for elements rendered by React
 
 const SLIDE_DURATION = 300
-const COLLAPSE_DURATION = 350 // Matches the transition on .collapsing in bootstrap.css
+const COLLAPSE_DURATION = 350 // Matches the transition on .collapsing in base/collapse.less
 
 
 // Collapse

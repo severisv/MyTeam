@@ -1,0 +1,70 @@
+* {
+  box-sizing: border-box;
+}
+
+*:before,
+*:after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 10px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: @fontRegular;
+  font-size: 14px;
+  line-height: 1.42857143;
+  color: @neutralDark;
+  background-color: @white;
+}
+
+input,
+button,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+a {
+  color: @black;
+  text-decoration: none;
+
+  &:hover,
+  &:focus {
+    color: @black;
+    text-decoration: underline;
+  }
+
+  &:focus {
+    outline: 5px auto -webkit-focus-ring-color;
+    outline-offset: -2px;
+  }
+
+  // Only for keyboard navigation, not after a click or tap
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+figure {
+  margin: 0;
+}
+
+img {
+  vertical-align: middle;
+}
+
+hr {
+  margin-top: 20px;
+  margin-bottom: 20px;
+  border: 0;
+  border-top: 1px solid fade(@black, 7);
+}
+
+[role="button"] {
+  cursor: pointer;
+}

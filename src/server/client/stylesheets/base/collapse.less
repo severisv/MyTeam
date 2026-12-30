@@ -1,0 +1,46 @@
+.fade {
+  opacity: 0;
+  transition: opacity 0.15s linear;
+
+  &.in {
+    opacity: 1;
+  }
+}
+
+.collapse {
+  display: none;
+
+  &.in {
+    display: block;
+  }
+}
+
+tr.collapse.in {
+  display: table-row;
+}
+
+tbody.collapse.in {
+  display: table-row-group;
+}
+
+.collapsing {
+  position: relative;
+  height: 0;
+  overflow: hidden;
+  transition-property: height, visibility;
+  transition-duration: 0.35s;
+  transition-timing-function: ease;
+}
+
+// On phones, app.js opens and closes these by changing aria-expanded
+.r-under-xs({
+  div.navbar-collapse[aria-expanded=false],
+  div.panel-collapse[aria-expanded=false] {
+    display: none;
+  }
+
+  div.navbar-collapse[aria-expanded=true],
+  div.panel-collapse[aria-expanded=true] {
+    height: auto !important;
+  }
+});

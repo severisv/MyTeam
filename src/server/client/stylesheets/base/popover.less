@@ -1,0 +1,132 @@
+.popover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1060;
+  display: none;
+  max-width: 276px;
+  padding: 1px;
+  font-family: @fontLight;
+  font-style: normal;
+  font-weight: 300;
+  line-height: 1.42857143;
+  line-break: auto;
+  text-align: left;
+  text-align: start;
+  text-decoration: none;
+  text-shadow: none;
+  text-transform: none;
+  letter-spacing: normal;
+  word-break: normal;
+  word-spacing: normal;
+  word-wrap: normal;
+  white-space: normal;
+  font-size: 14px;
+  background-color: @white;
+  background-clip: padding-box;
+  border: 0;
+  box-shadow: 0 5px 10px fade(@pureBlack, 20);
+
+  &.top {
+    margin-top: -10px;
+  }
+
+  &.right {
+    margin-left: 10px;
+  }
+
+  &.bottom {
+    margin-top: 10px;
+  }
+
+  &.left {
+    margin-left: -10px;
+  }
+
+  > .arrow {
+    border-width: 11px;
+  }
+
+  > .arrow,
+  > .arrow:after {
+    position: absolute;
+    display: block;
+    width: 0;
+    height: 0;
+    border-color: transparent;
+    border-style: solid;
+  }
+
+  > .arrow:after {
+    content: "";
+    border-width: 10px;
+  }
+
+  &.top > .arrow {
+    bottom: -11px;
+    left: 50%;
+    margin-left: -11px;
+    border-top-color: fade(@pureBlack, 25);
+    border-bottom-width: 0;
+  }
+
+  &.top > .arrow:after {
+    bottom: 1px;
+    margin-left: -10px;
+    content: " ";
+    border-top-color: @white;
+    border-bottom-width: 0;
+  }
+
+  &.right > .arrow {
+    top: 50%;
+    left: -11px;
+    margin-top: -11px;
+    border-right-color: fade(@white, 25);
+    border-left-width: 0;
+  }
+
+  &.right > .arrow:after {
+    bottom: -10px;
+    left: 1px;
+    content: " ";
+    border-right-color: @white;
+    border-left-width: 0;
+  }
+
+  &.bottom > .arrow {
+    top: -11px;
+    left: 50%;
+    margin-left: -11px;
+    border-top-width: 0;
+    border-bottom-color: fade(@pureBlack, 25);
+  }
+
+  &.bottom > .arrow:after {
+    top: 1px;
+    margin-left: -10px;
+    content: " ";
+    border-top-width: 0;
+    border-bottom-color: @white;
+  }
+
+  &.left > .arrow {
+    top: 50%;
+    right: -11px;
+    margin-top: -11px;
+    border-right-width: 0;
+    border-left-color: fade(@pureBlack, 25);
+  }
+
+  &.left > .arrow:after {
+    right: 1px;
+    bottom: -10px;
+    content: " ";
+    border-right-width: 0;
+    border-left-color: @white;
+  }
+}
+
+.popover-content {
+  padding: 9px 14px;
+}

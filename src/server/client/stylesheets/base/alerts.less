@@ -1,0 +1,76 @@
+.alert {
+  position: relative;
+  padding: 8px 15px;
+  margin-bottom: 10px;
+  text-align: center;
+  border: 1px solid transparent;
+
+  h4 {
+    margin-top: 0;
+    color: inherit;
+  }
+
+  > p,
+  > ul {
+    margin-bottom: 0;
+  }
+
+  > p + p {
+    margin-top: 5px;
+  }
+
+  .close {
+    position: absolute;
+    right: 0.35em;
+  }
+}
+
+.alert-success {
+  color: @greenDarkSubtle;
+  background-color: lighten(@greenLightSubtle, 25);
+  border-color: lighten(@greenLightSubtle, 15);
+
+  hr {
+    border-top-color: darken(lighten(@greenLightSubtle, 15), 5);
+  }
+}
+
+.alert-info {
+  color: lighten(@blueDarkSubtle, 10);
+  background-color: lighten(@blueLightSubtle, 25);
+  border-color: lighten(@blueLightSubtle, 10);
+
+  hr {
+    border-top-color: darken(lighten(@blueLightSubtle, 10), 5);
+  }
+}
+
+.alert-infosubtle {
+  color: @blueDark;
+  background-color: fade(@blueLightSubtle, 50);
+  border-color: @blueLightSubtle;
+
+  hr {
+    border-top-color: darken(@blueLightSubtle, 5);
+  }
+}
+
+.alert-warning {
+  color: @warning-text;
+  background-color: @warning-background;
+  border-color: @warning-border;
+
+  hr {
+    border-top-color: darken(@warning-border, 5);
+  }
+}
+
+.alert-danger {
+  color: @text-danger;
+  background-color: @danger-background;
+  border-color: @danger-border;
+
+  hr {
+    border-top-color: darken(@danger-border, 5);
+  }
+}

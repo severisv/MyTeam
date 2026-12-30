@@ -1,0 +1,60 @@
+.label {
+  display: inline;
+  padding: 0.75em;
+  font-family: @fontRegular;
+  font-size: 75%;
+  font-weight: 400;
+  line-height: 1;
+  color: @white;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: 4px;
+
+  button i {
+    color: @white;
+    transition: all 0.2s ease-out;
+
+    &:hover {
+      color: lighten(@blue, 45);
+    }
+  }
+}
+
+.label-feedback {
+  display: none;
+}
+
+a.label:hover,
+a.label:focus {
+  color: @white;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.label:empty {
+  display: none;
+}
+
+.btn .label {
+  position: relative;
+  top: -1px;
+}
+
+.label-variant(@name; @background) {
+  .label-@{name} {
+    background-color: @background;
+
+    &[href]:hover,
+    &[href]:focus {
+      background-color: darken(@background, 10);
+    }
+  }
+}
+
+.label-variant(default; @gray);
+.label-variant(primary; @blueDark);
+.label-variant(success; @greenLight);
+.label-variant(info; @cyan);
+.label-variant(warning; @yellowLight);
+.label-variant(danger; @redLight);

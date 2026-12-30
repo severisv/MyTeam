@@ -1,0 +1,115 @@
+.btn {
+  display: inline-block;
+  margin-bottom: 0;
+  font-weight: normal;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: middle;
+  touch-action: manipulation;
+  cursor: pointer;
+  background-image: none;
+  border: 1px solid transparent;
+  padding: 6px 12px;
+  font-size: 14px;
+  line-height: 1.42857143;
+  border-radius: 4px;
+  transition: all 0.2s ease-out;
+  -webkit-user-select: none;
+  user-select: none;
+
+  &:focus,
+  &:active:focus,
+  &.active:focus {
+    outline: 5px auto -webkit-focus-ring-color;
+    outline-offset: -2px;
+  }
+
+  // Only for keyboard navigation, not after a click or tap
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  &:hover,
+  &:focus {
+    color: @black-faded;
+    text-decoration: none;
+  }
+
+  &:active,
+  &.active {
+    background-image: none;
+    outline: 0;
+    box-shadow: inset 0 3px 5px fade(@pureBlack, 12.5);
+  }
+}
+
+.btn.disabled,
+.btn[disabled],
+fieldset[disabled] .btn {
+  cursor: default;
+  opacity: 0.5;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.button-variant(@name; @text; @background; @border; @text-hover; @background-hover; @border-hover; @background-pressed) {
+  .btn-@{name} {
+    color: @text;
+    background-color: @background;
+    border-color: @border;
+  }
+
+  .btn-@{name}:hover,
+  .btn-@{name}:focus,
+  .btn-@{name}:active,
+  .btn-@{name}.active,
+  .open > .dropdown-toggle.btn-@{name} {
+    color: @text-hover;
+    background-color: @background-hover;
+    border-color: @border-hover;
+  }
+
+  .btn-@{name}:active:hover,
+  .btn-@{name}.active:hover,
+  .open > .dropdown-toggle.btn-@{name}:hover,
+  .btn-@{name}:active:focus,
+  .btn-@{name}.active:focus,
+  .open > .dropdown-toggle.btn-@{name}:focus {
+    background-color: @background-pressed;
+  }
+
+  .btn-@{name}.disabled:hover,
+  .btn-@{name}[disabled]:hover,
+  fieldset[disabled] .btn-@{name}:hover,
+  .btn-@{name}.disabled:focus,
+  .btn-@{name}[disabled]:focus,
+  fieldset[disabled] .btn-@{name}:focus {
+    background-color: @background;
+    border-color: @border;
+  }
+}
+
+.button-variant-filled(@name; @background; @background-hover) {
+  .button-variant(@name; @white; @background; transparent; @white; @background-hover; @background-hover; @background-hover);
+}
+
+.button-variant(default; @blueDark; @white; fade(@blueDark, 25); @black-faded; @white; fade(@blueDark, 50); @lightGray);
+.button-variant-filled(primary; @blueLight; darken(@blueLight, 10));
+.button-variant-filled(success; @greenLight; darken(@greenLight, 5));
+.button-variant-filled(warning; @orangeLight; darken(@orangeLight, 5));
+.button-variant-filled(danger; @redLight; darken(@redLight, 5));
+
+.btn-lg {
+  min-width: 6em;
+  padding: 0.8em 1.6em;
+  font-family: @fontBold;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.3333333;
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
