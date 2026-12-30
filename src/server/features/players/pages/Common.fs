@@ -36,13 +36,7 @@ let sidebar status (players: Member list) currentPlayerUrlName urlGenerator =
                             (string >> Fable.React.Helpers.str) " Aktive spillere" ]
                         Url = listPlayersUrl Aktiv }
                       { Text =
-                          [ (i [ Class "flaticon-football50"
-                                 Title "Trenere"
-                                 Style [
-                                     Height "14px"
-                                     Width "14px"
-                                     MarginLeft "-3px"
-                                 ] ] [])
+                          [ (Icons.coach "")
                             (string >> Fable.React.Helpers.str) " Trenere" ]
                         Url = listPlayersUrl PlayerStatus.Trener }
                       { Text =

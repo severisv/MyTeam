@@ -43,6 +43,19 @@
     font-weight: 500;
   }
 
+// Font Awesome and Flaticon differ in glyph width, font size and baseline.
+// Give all icons the same box (px, since em differs between the two).
+.nav-list li i {
+  display: inline-block;
+  width: 17px;
+  line-height: 1;
+  text-align: center;
+
+  &[class*="flaticon-"]:before {
+    vertical-align: baseline;
+  }
+}
+
 .nav-list--mobile {
   display: inline-block;
   select {
