@@ -12,9 +12,9 @@ legend {
   margin-bottom: 20px;
   font-size: 21px;
   line-height: inherit;
-  color: #333333;
+  color: @neutralDark;
   border: 0;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid @border-color;
 }
 
 label {
@@ -75,7 +75,7 @@ output {
   padding-top: 7px;
   font-size: 14px;
   line-height: 1.42857143;
-  color: #555555;
+  color: @text-subtle;
 }
 
 .form-control {
@@ -85,34 +85,34 @@ output {
   padding: 6px 12px;
   font-size: 14px;
   line-height: 1.42857143;
-  color: #555555;
-  background-color: #fff;
+  color: @black;
+  background-color: @white;
   background-image: none;
-  border: 1px solid #ccc;
+  border: 1px solid @border-input;
   border-radius: 4px;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.075);
+  box-shadow: inset 0 1px 1px fade(@pureBlack, 7.5);
   transition: border-color ease-in-out .15s, box-shadow ease-in-out .15s;
 
   &:focus {
-    border-color: #66afe9;
+    border-color: @focus;
     outline: 0;
-    box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075), 0 0 8px rgba(102, 175, 233, 0.6);
+    box-shadow: inset 0 1px 1px fade(@pureBlack, 7.5), 0 0 8px fade(@focus, 60);
   }
 
   &::-moz-placeholder {
-    color: #999;
+    color: @neutralLight;
     opacity: 1;
   }
 
   &::-webkit-input-placeholder {
-    color: #999;
+    color: @neutralLight;
   }
 }
 
 .form-control[disabled],
 .form-control[readonly],
 fieldset[disabled] .form-control {
-  background-color: #eeeeee;
+  background-color: @backgroundGray;
   opacity: 1;
 }
 

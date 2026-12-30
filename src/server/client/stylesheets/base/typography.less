@@ -18,7 +18,7 @@ h5 small,
 h6 small {
   font-weight: 400;
   line-height: 1;
-  color: #777777;
+  color: @neutral;
 }
 
 h1,
@@ -81,7 +81,7 @@ small {
 
 mark {
   padding: 0.2em;
-  background-color: #fcf8e3;
+  background-color: @warning-background;
 }
 
 .text-left {
@@ -97,16 +97,16 @@ mark {
 }
 
 .text-muted {
-  color: #777777;
+  color: @neutral;
 }
 
 .text-danger {
-  color: #a94442;
+  color: @text-danger;
 }
 
 a.text-danger:hover,
 a.text-danger:focus {
-  color: #843534;
+  color: darken(@text-danger, 10);
 }
 
 ul,
@@ -149,7 +149,7 @@ blockquote {
   padding: 10px 20px;
   margin: 0 0 20px;
   font-size: 17.5px;
-  border-left: 5px solid #eeeeee;
+  border-left: 5px solid @backgroundGray;
 
   p:last-child,
   ul:last-child,
@@ -162,7 +162,7 @@ blockquote {
     display: block;
     font-size: 80%;
     line-height: 1.42857143;
-    color: #777777;
+    color: @neutral;
   }
 
   footer:before,
@@ -174,7 +174,7 @@ blockquote {
     padding-right: 15px;
     padding-left: 0;
     text-align: right;
-    border-right: 5px solid #eeeeee;
+    border-right: 5px solid @backgroundGray;
     border-left: 0;
   }
 

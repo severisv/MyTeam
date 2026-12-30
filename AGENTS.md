@@ -119,6 +119,11 @@ Client components are mostly class-style `komponent<Props, State>` (`util/ReactH
 - Useful operators: `&?` shows an element conditionally (client), and `=>` unwraps an option or user.
 - Format F# with `dotnet fantomas <path>` (version pinned in `.config/dotnet-tools.json`). `.editorconfig` sets 4-space indentation and a 140-character line length. Format only the files you change, so diffs stay readable.
 
+### Styles
+
+- **Always use the color variables** in `src/server/client/stylesheets/constants/colours.less`. Never hardcode a color (hex, `rgb()`, `rgba()` or a name such as `white`) anywhere else. For shades and transparency, use a LESS function on a variable, such as `darken(@blueLight, 10)` or `fade(@black, 7)`.
+- Use an existing variable if one fits. If none does, add a named one to `colours.less` and use that.
+
 ### Dependencies and versions
 
 - .NET tools are pinned in `.config/dotnet-tools.json` (Fable, dotnet-ef, Fantomas, Femto). Run `dotnet tool restore` first.

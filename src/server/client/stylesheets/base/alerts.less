@@ -20,41 +20,51 @@
 }
 
 .alert-success {
-  color: #3c763d;
-  background-color: #dff0d8;
-  border-color: #d6e9c6;
+  color: @greenDarkSubtle;
+  background-color: lighten(@greenLightSubtle, 25);
+  border-color: lighten(@greenLightSubtle, 15);
 
   hr {
-    border-top-color: #c9e2b3;
+    border-top-color: darken(lighten(@greenLightSubtle, 15), 5);
   }
 }
 
 .alert-info {
-  color: #31708f;
-  background-color: #d9edf7;
-  border-color: #bce8f1;
+  color: lighten(@blueDarkSubtle, 10);
+  background-color: lighten(@blueLightSubtle, 25);
+  border-color: lighten(@blueLightSubtle, 10);
 
   hr {
-    border-top-color: #a6e1ec;
+    border-top-color: darken(lighten(@blueLightSubtle, 10), 5);
+  }
+}
+
+.alert-infosubtle {
+  color: @blueDark;
+  background-color: fade(@blueLightSubtle, 50);
+  border-color: @blueLightSubtle;
+
+  hr {
+    border-top-color: darken(@blueLightSubtle, 5);
   }
 }
 
 .alert-warning {
-  color: #8a6d3b;
-  background-color: #fcf8e3;
-  border-color: #faebcc;
+  color: @warning-text;
+  background-color: @warning-background;
+  border-color: @warning-border;
 
   hr {
-    border-top-color: #f7e1b5;
+    border-top-color: darken(@warning-border, 5);
   }
 }
 
 .alert-danger {
-  color: #a94442;
-  background-color: #f2dede;
-  border-color: #ebccd1;
+  color: @text-danger;
+  background-color: @danger-background;
+  border-color: @danger-border;
 
   hr {
-    border-top-color: #e4b9c0;
+    border-top-color: darken(@danger-border, 5);
   }
 }

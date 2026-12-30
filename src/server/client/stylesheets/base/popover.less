@@ -22,12 +22,11 @@
   word-wrap: normal;
   white-space: normal;
   font-size: 14px;
-  background-color: #fff;
+  background-color: @white;
   background-clip: padding-box;
-  border: 1px solid #ccc;
-  border: 1px solid rgba(0, 0, 0, 0.2);
+  border: 1px solid fade(@pureBlack, 20);
   border-radius: 6px;
-  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 5px 10px fade(@pureBlack, 20);
 
   &.top {
     margin-top: -10px;
@@ -68,8 +67,7 @@
     bottom: -11px;
     left: 50%;
     margin-left: -11px;
-    border-top-color: #999999;
-    border-top-color: rgba(0, 0, 0, 0.25);
+    border-top-color: fade(@pureBlack, 25);
     border-bottom-width: 0;
   }
 
@@ -77,7 +75,7 @@
     bottom: 1px;
     margin-left: -10px;
     content: " ";
-    border-top-color: #fff;
+    border-top-color: @white;
     border-bottom-width: 0;
   }
 
@@ -85,8 +83,7 @@
     top: 50%;
     left: -11px;
     margin-top: -11px;
-    border-right-color: #999999;
-    border-right-color: rgba(0, 0, 0, 0.25);
+    border-right-color: fade(@pureBlack, 25);
     border-left-width: 0;
   }
 
@@ -94,7 +91,7 @@
     bottom: -10px;
     left: 1px;
     content: " ";
-    border-right-color: #fff;
+    border-right-color: @white;
     border-left-width: 0;
   }
 
@@ -103,8 +100,7 @@
     left: 50%;
     margin-left: -11px;
     border-top-width: 0;
-    border-bottom-color: #999999;
-    border-bottom-color: rgba(0, 0, 0, 0.25);
+    border-bottom-color: fade(@pureBlack, 25);
   }
 
   &.bottom > .arrow:after {
@@ -112,7 +108,7 @@
     margin-left: -10px;
     content: " ";
     border-top-width: 0;
-    border-bottom-color: #fff;
+    border-bottom-color: @white;
   }
 
   &.left > .arrow {
@@ -120,8 +116,7 @@
     right: -11px;
     margin-top: -11px;
     border-right-width: 0;
-    border-left-color: #999999;
-    border-left-color: rgba(0, 0, 0, 0.25);
+    border-left-color: fade(@pureBlack, 25);
   }
 
   &.left > .arrow:after {
@@ -129,7 +124,7 @@
     bottom: -10px;
     content: " ";
     border-right-width: 0;
-    border-left-color: #fff;
+    border-left-color: @white;
   }
 }
 

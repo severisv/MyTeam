@@ -4,7 +4,7 @@
   font-size: 75%;
   font-weight: 700;
   line-height: 1;
-  color: #fff;
+  color: @white;
   text-align: center;
   white-space: nowrap;
   vertical-align: baseline;
@@ -13,7 +13,7 @@
 
 a.label:hover,
 a.label:focus {
-  color: #fff;
+  color: @white;
   text-decoration: none;
   cursor: pointer;
 }
@@ -27,56 +27,20 @@ a.label:focus {
   top: -1px;
 }
 
-.label-default {
-  background-color: #777777;
+.label-variant(@name; @background) {
+  .label-@{name} {
+    background-color: @background;
 
-  &[href]:hover,
-  &[href]:focus {
-    background-color: #5e5e5e;
+    &[href]:hover,
+    &[href]:focus {
+      background-color: darken(@background, 10);
+    }
   }
 }
 
-.label-primary {
-  background-color: #337ab7;
-
-  &[href]:hover,
-  &[href]:focus {
-    background-color: #286090;
-  }
-}
-
-.label-success {
-  background-color: #5cb85c;
-
-  &[href]:hover,
-  &[href]:focus {
-    background-color: #449d44;
-  }
-}
-
-.label-info {
-  background-color: #5bc0de;
-
-  &[href]:hover,
-  &[href]:focus {
-    background-color: #31b0d5;
-  }
-}
-
-.label-warning {
-  background-color: #f0ad4e;
-
-  &[href]:hover,
-  &[href]:focus {
-    background-color: #ec971f;
-  }
-}
-
-.label-danger {
-  background-color: #d9534f;
-
-  &[href]:hover,
-  &[href]:focus {
-    background-color: #c9302c;
-  }
-}
+.label-variant(default; @gray);
+.label-variant(primary; @blueDark);
+.label-variant(success; @greenLight);
+.label-variant(info; @cyan);
+.label-variant(warning; @yellowLight);
+.label-variant(danger; @redLight);

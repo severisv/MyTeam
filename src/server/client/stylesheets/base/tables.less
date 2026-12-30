@@ -5,7 +5,7 @@ table {
 caption {
   padding-top: 8px;
   padding-bottom: 8px;
-  color: #777777;
+  color: @neutral;
   text-align: left;
 }
 
@@ -27,12 +27,12 @@ th {
     padding: 8px;
     line-height: 1.42857143;
     vertical-align: top;
-    border-top: 1px solid #ddd;
+    border-top: 1px solid @border-color;
   }
 
   > thead > tr > th {
     vertical-align: bottom;
-    border-bottom: 2px solid #ddd;
+    border-bottom: 2px solid @border-color;
   }
 
   > caption + thead > tr:first-child > th,
@@ -45,11 +45,11 @@ th {
   }
 
   > tbody + tbody {
-    border-top: 2px solid #ddd;
+    border-top: 2px solid @border-color;
   }
 
   .table {
-    background-color: #fff;
+    background-color: @white;
   }
 }
 
@@ -63,5 +63,5 @@ th {
 }
 
 .table-hover > tbody > tr:hover {
-  background-color: #f5f5f5;
+  background-color: @backgroundGrayLight;
 }

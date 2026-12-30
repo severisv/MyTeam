@@ -9,15 +9,15 @@
 
 html {
   font-size: 10px;
-  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 14px;
   line-height: 1.42857143;
-  color: #333333;
-  background-color: #fff;
+  color: @neutralDark;
+  background-color: @white;
 }
 
 input,
@@ -30,12 +30,12 @@ textarea {
 }
 
 a {
-  color: #337ab7;
+  color: @black;
   text-decoration: none;
 
   &:hover,
   &:focus {
-    color: #23527c;
+    color: @black;
     text-decoration: underline;
   }
 
@@ -57,7 +57,7 @@ hr {
   margin-top: 20px;
   margin-bottom: 20px;
   border: 0;
-  border-top: 1px solid #eeeeee;
+  border-top: 1px solid fade(@black, 7);
 }
 
 [role="button"] {

@@ -54,26 +54,17 @@ a, .btn {
 
 
     &.navbar-inverse {
-        text-shadow: 0 1px 0px rgba(255,255,255,0.1);
-        color: lighten(@team-primary, 0);
+        text-shadow: 0 1px 0px fade(@white, 10);
+        color: @team-primary;
 
         .navbar-nav, .navbar-header {
             a {
-                color: lighten(@team-primary, 0);
+                color: @team-primary;
             }
         }
-
-        background-color: @team-secondary;
-        border-color: @team-secondary;
 
         .navbar-nav > .active > a:focus {
             background-color: @team-secondary;
-        }
-
-        .navbar-toggle {
-            .icon-bar {
-                background-color: @team-primary;
-            }
         }
     }
 }
@@ -87,7 +78,7 @@ a, .btn {
             font-size: 95%;
             font-family: @fontBold;
             font-weight: 600;
-            text-shadow: 0px 1px 0px fade(white, 50);
+            text-shadow: 0px 1px 0px fade(@white, 50);
             padding-left: 14px;
             margin-bottom: 5px;
         }
@@ -177,24 +168,6 @@ i.fa {
     position: relative;
 }
 
-.alert-info {
-    color: lighten(@blueDarkSubtle,10);
-    border-color: lighten(@blueLightSubtle,10);
-    background-color: lighten(@blueLightSubtle,25);
-}
-
-.alert-success {
-    color: lighten(@greenDarkSubtle,0);
-    border-color: lighten(@greenLightSubtle, 15);
-    background-color: lighten(@greenLightSubtle,25);
-}
-
-.alert-infosubtle {
-    color: @blueDark;
-    background-color: fade(@blueLightSubtle, 50);
-    border-color: @blueLightSubtle;
-}
-
 .alert .close {
     position: absolute;
     right: 0.35em;
@@ -211,10 +184,6 @@ i.fa {
 
 
 /* Forms */
-
-.form-control {
-    color: @black;
-}
 
 label {
     font-family: @fontBold;
@@ -306,26 +275,8 @@ nav.nav-pagination {
 }
 
 
-/*Colours*/
-.nav-pills > li.active > a, .nav-pills > li.active > a:focus, .nav-pills > li.active > a:hover {
-    background-color: @blueLightSubtle;
-}
-
-a {
-    color: @black;
-
-    &:hover {
-        color: @black;
-    }
-
-    &:focus {
-        color: @black;
-    }
-}
-
 .btn {
     transition: all 0.2s ease-out;
-    border: 1px solid transparent;
     border-radius: 4px;
 }
 
@@ -337,82 +288,11 @@ a {
     min-width: 6em;
 }
 
-.btn.btn-default {
-    background-color: white;
-}
-
-.btn-primary {
-    color: @white;
-    background-color: @blueLight;
-
-    &:hover {
-        background-color: darken(@blueLight, 10);
-        border-color: darken(@blueLight, 10);
-    }
-}
-
-.btn-success {
-    color: @white;
-    background-color: @greenLight;
-
-    &:focus,
-    &:hover {
-        background-color: darken(@greenLight, 5);
-        border-color: darken(@greenLight, 5);
-    }
-
-}
-
 .btn.disabled, .btn[disabled] {
     opacity: 0.50;
     cursor: default;
     pointer-events: none;
 }
-
-.btn-success.disabled.focus, .btn-success.disabled:focus, .btn-success.disabled:hover, .btn-success[disabled].focus, .btn-success[disabled]:focus, .btn-success[disabled]:hover, fieldset[disabled] .btn-success.focus, fieldset[disabled] .btn-success:focus, fieldset[disabled] .btn-success:hover {
-      background-color: @greenLight;
-}
-
-.btn-danger {
-    color: @white;
-    background-color: @redLight;
-   
-    &:focus,
-    &:hover {
-        background-color: darken(@redLight, 5);
-        border-color: darken(@redLight, 5);
-    }
-}
-
-.btn-warning {
-    color: @white;
-    background-color: @orangeLight;
-
-    &:hover, &:focus {
-        background-color: darken(@orangeLight, 5);
-        border-color: darken(@orangeLight, 5);
-
-    }
-}
-
-.btn-default {
-    color: @blueDark;
-    border: 1px solid fade(@blueDark, 25);
-
-    &:hover, &:focus {
-        border-color: fade(@blueDark, 50);
-    }
-}
-
-.btn-warning.active.focus, .btn-warning.active:focus, .btn-warning.active:hover, .btn-warning:active.focus, .btn-warning:active:focus, .btn-warning:active:hover, .open > .dropdown-toggle.btn-warning.focus, .open > .dropdown-toggle.btn-warning:focus, .open > .dropdown-toggle.btn-warning:hover {
-    background-color: darken(@orangeLight, 5);
-}
-
-
-hr {
-    border-top: 1px solid fade(@black, 7);
-}
-
 
 /* Label*/
 .label {
@@ -420,18 +300,6 @@ hr {
     font-family: @fontRegular;
     font-weight: 400;
     border-radius: 4px;
-}
-
-.label-success {
-    background-color: @greenLight;
-}
-
-.label-warning {
-    background-color: @yellowLight;
-}
-
-.label-danger {
-    background-color: @redLight;
 }
 
 .label-feedback {
@@ -455,7 +323,7 @@ hr {
 }
 
 .popover.right>.arrow {
-    border-right-color: rgba(255,255,255,.25);
+    border-right-color: fade(@white, 25);
 }
 
 .r-under-xs({
