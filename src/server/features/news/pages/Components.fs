@@ -59,7 +59,7 @@ let private thumbnail ctx =
                 Height = Some 240 })
 
 /// The newest articles. The article being read, if any, is highlighted.
-let private latestNews (ctx: HttpContext) (club: Club) currentArticle footer =
+let latestNews (ctx: HttpContext) (club: Club) currentArticle =
     let articles =
         Queries.listArticles ctx.Database club.Id { Skip = 0; Take = 15 }
 
@@ -90,22 +90,7 @@ let private latestNews (ctx: HttpContext) (club: Club) currentArticle footer =
                         ]
                     ])
         ]
-        footer
     ]
-
-/// For the news front page, which already lists every article
-let frontPageSidebar ctx club =
-    latestNews ctx club None empty
-
-let articleSidebar ctx club currentArticle =
-    latestNews
-        ctx
-        club
-        currentArticle
-        (a [ _href "/"
-             _class "underline link-blue latestNews-all" ] [
-            encodedText "Se alle nyheter"
-         ])
 
 let tinyMceScripts =
     let elementId = ".tinymce"

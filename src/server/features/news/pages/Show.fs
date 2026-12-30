@@ -60,7 +60,7 @@ let view (club: Club) (user: User option) name (ctx: HttpContext) =
                   ]
               ]
               sidebar [] [
-                  Components.articleSidebar ctx club (Some article.Details.Name)
+                  Components.latestNews ctx club (Some article.Details.Name)
               ] ]
             |> layout
                 club

@@ -159,7 +159,7 @@ let private editView (ctx: HttpContext) (club: Club) user (name: string option) 
           ]
       ]
       sidebar [] [
-          Components.articleSidebar ctx club None
+          Components.latestNews ctx club None
       ] ]
     |> layout
         club
