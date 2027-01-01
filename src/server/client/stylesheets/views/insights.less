@@ -1,0 +1,41 @@
+/* Player insights: sections beside each other from desktop size */
+.insights {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: @space-40;
+  margin-top: @space-30;
+  .r-above(992px, { .equal-columns(2); });
+
+  h3 {
+    margin-bottom: @space-10;
+    font-size: @font-size-18;
+    text-align: left;
+  }
+
+  p {
+    margin-bottom: @space-10;
+    font-size: @font-size-14;
+  }
+
+  .table {
+    margin-bottom: 0;
+  }
+
+  // Line up the table text with the headings
+  .table tr > :first-child {
+    padding-left: 0;
+  }
+
+  .table tr > :last-child {
+    padding-right: 0;
+  }
+
+  td {
+    font-variant-numeric: tabular-nums;
+  }
+
+  strong {
+    display: inline-block;
+    min-width: @space-40;
+  }
+}

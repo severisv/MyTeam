@@ -14,13 +14,129 @@ open Shared.Components
 open Shared.Components.Nav
 open System
 
-let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: HttpContext) =
+let private decimals count (value: float) = value.ToString(sprintf "F%d" count)
+let private percent (value: float) = sprintf "%.0f\u00A0%%" value
 
-    // Helper function for winrate color
-    let winRateColorClass winRate =
-        if winRate < 40.0 then "red"
-        elif winRate <= 50.0 then "yellow"
-        else "green"
+let private insightsSection title children =
+    section [] (h3 [] [ encodedText title ] :: children)
+
+/// Two columns of names and values, without a header
+let private facts rows =
+    table [ _class "table" ] [
+        tbody [] [
+            for (name: string, value) in rows do
+                tr [] [
+                    td [] [ encodedText name ]
+                    td [ _class "table-align--right" ] value
+                ]
+        ]
+    ]
+
+/// A row per player, where all columns after the name are numbers
+let private playerTable (columns: string list) rows =
+    table [ _class "table" ] [
+        thead [] [
+            tr [] [
+                th [] [ encodedText "Spiller" ]
+                for column in columns do
+                    th [ _class "table-align--right" ] [
+                        encodedText column
+                    ]
+            ]
+        ]
+        tbody [] [
+            for (name: string, urlName, values: string list) in rows do
+                tr [] [
+                    td [] [
+                        a [ _href <| Common.showPlayerInsightsUrl urlName ] [
+                            encodedText name
+                        ]
+                    ]
+                    for value in values do
+                        td [ _class "table-align--right" ] [
+                            encodedText value
+                        ]
+                ]
+        ]
+    ]
+
+let private teammateTable (teammates: Teammate list) =
+    teammates
+    |> List.map (fun t -> t.Name, t.UrlName, [ string t.Games; percent t.WinRate ])
+    |> playerTable [ "Kamper"; "Seiersprosent" ]
+
+let private insightsView (insights: PlayerInsights) =
+
+    let totalAndPerGame (total: int) perGame =
+        [ span [ _class "text-muted" ] [
+              encodedText
+              <| sprintf "%s per kamp" (decimals 2 perGame)
+          ]
+          strong [] [
+              encodedText <| string total
+          ] ]
+
+    let text value = [ encodedText value ]
+
+    let winRateNote =
+        p [ _class "text-muted" ] [
+            encodedText
+            <| sprintf "Minst %d kamper sammen" insights.MinGamesTogether
+        ]
+
+    div [ _class "insights" ] [
+        insightsSection
+            "Kamper"
+            [ facts [
+                  "Kamper spilt", text <| string insights.Games
+                  "Seier–uavgjort–tap",
+                  text
+                  <| sprintf "%d–%d–%d" insights.Wins insights.Draws insights.Losses
+                  "Seiersprosent", text <| percent insights.WinRate
+                  "Snittresultat",
+                  text
+                  <| sprintf "%s–%s" (decimals 1 insights.AvgGoalsFor) (decimals 1 insights.AvgGoalsAgainst)
+                  "Holdt nullen", text <| string insights.CleanSheets
+              ] ]
+        insightsSection
+            "Mål og assists"
+            [ facts [
+                  "Mål", totalAndPerGame insights.Goals insights.GoalsPerGame
+                  "Assists", totalAndPerGame insights.Assists insights.AssistsPerGame
+              ] ]
+        insightsSection "Spilt mest med" [ teammateTable insights.MostPlayedWith ]
+        insightsSection
+            "Flest mål sammen"
+            [ if insights.MostGoalsWith.IsEmpty then
+                  p [ _class "text-muted" ] [
+                      encodedText "Ingen mål sammen med lagkamerater ennå"
+                  ]
+              else
+                  insights.MostGoalsWith
+                  |> List.map (fun p ->
+                      p.Name,
+                      p.UrlName,
+                      [ string p.AssistsTo
+                        string p.AssistsFrom
+                        string p.Goals ])
+                  |> playerTable [
+                      "Assist til"
+                      "Assist fra"
+                      "Mål"
+                     ] ]
+        if not insights.HighestWinRate.IsEmpty then
+            insightsSection
+                "Vinner oftest med"
+                [ winRateNote
+                  teammateTable insights.HighestWinRate ]
+        if not insights.LowestWinRate.IsEmpty then
+            insightsSection
+                "Vinner sjeldnest med"
+                [ winRateNote
+                  teammateTable insights.LowestWinRate ]
+    ]
+
+let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: HttpContext) =
 
     let data = MatchData.get ctx club
 
@@ -110,11 +226,6 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
 
             let isSelected url = insightsUrl selectedTeam = url
 
-            let formatDecimal (value: float) (decimals: int) =
-                Math
-                    .Round(value, decimals)
-                    .ToString(sprintf "F%d" decimals)
-
             [ mtMain [] [
                   block [ _class "player-insights" ] [
                       !!(Tabs.tabs
@@ -154,349 +265,13 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
                           isSelected)
 
                       hr []
-                      br []
 
                       match insights with
                       | None ->
                           div [ _class "alert alert-info" ] [
-                              encodedText "Ingen kampdata tilgjengelig for dette laget."
+                              encodedText "Ingen kamper med resultat for dette laget ennå."
                           ]
-                      | Some data ->
-                          div [ _class "columns-wide" ] [
-                              div [] [
-                                  div [ _class "panel panel-default" ] [
-                                      div [ _class "panel-heading" ] [
-                                          h3 [ _class "panel-title" ] [
-                                              encodedText "Kampstatistikk"
-                                          ]
-                                      ]
-                                      div [ _class "panel-body" ] [
-                                          table [ _class "table table-hover" ] [
-                                              tbody [] [
-                                                  tr [] [
-                                                      td [] [ encodedText "Kamper spilt" ]
-                                                      td [ _class "text-right" ] [
-                                                          strong [] [
-                                                              encodedText <| string data.Games
-                                                          ]
-                                                      ]
-                                                  ]
-                                                  tr [] [
-                                                      td [] [ encodedText "Vunnet" ]
-                                                      td [ _class "text-right" ] [
-                                                          encodedText <| string data.Wins
-                                                      ]
-                                                  ]
-                                                  tr [] [
-                                                      td [] [ encodedText "Seiersprosent" ]
-                                                      td [ _class "text-right" ] [
-                                                          strong [ _class <| winRateColorClass data.WinRate ] [
-                                                              encodedText
-                                                              <| sprintf "%s%%" (formatDecimal data.WinRate 1)
-                                                          ]
-                                                      ]
-                                                  ]
-                                                  tr [] [
-                                                      td [] [ encodedText "Holdt nullen" ]
-                                                      td [ _class "text-right" ] [
-                                                          encodedText <| string data.CleanSheets
-                                                      ]
-                                                  ]
-                                                  tr [] [
-                                                      td [] [
-                                                          encodedText "Gjennomsnittlig sluttresultat"
-                                                      ]
-                                                      td [ _class "text-right" ] [
-                                                          strong [] [
-                                                              encodedText
-                                                              <| sprintf
-                                                                  "%s - %s"
-                                                                  (formatDecimal data.AvgGoalsFor 1)
-                                                                  (formatDecimal data.AvgGoalsAgainst 1)
-                                                          ]
-                                                      ]
-                                                  ]
-                                              ]
-                                          ]
-                                      ]
-                                  ]
-                              ]
-                              div [] [
-                                  div [ _class "panel panel-default" ] [
-                                      div [ _class "panel-heading" ] [
-                                          h3 [ _class "panel-title" ] [
-                                              encodedText "Prestasjoner"
-                                          ]
-                                      ]
-                                      div [ _class "panel-body" ] [
-                                          table [ _class "table table-hover" ] [
-                                              tbody [] [
-                                                  tr [] [
-                                                      td [] [ encodedText "Mål per kamp" ]
-                                                      td [ _class "text-right" ] [
-                                                          strong [] [
-                                                              encodedText <| formatDecimal data.GoalsPerGame 2
-                                                          ]
-                                                      ]
-                                                  ]
-                                                  tr [] [
-                                                      td [] [ encodedText "Assists per kamp" ]
-                                                      td [ _class "text-right" ] [
-                                                          strong [] [
-                                                              encodedText <| formatDecimal data.AssistsPerGame 2
-                                                          ]
-                                                      ]
-                                                  ]
-                                              ]
-                                          ]
-                                      ]
-                                  ]
-                              ]
-                          ]
-
-                          // Player Relationships Section
-                          match data.Relationships with
-                          | None -> emptyText
-                          | Some relationships ->
-                              div [] [
-                                  br []
-                                  hr []
-                                  br []
-
-                                  h3 [] [ encodedText "Lagkamerater" ]
-                                  br []
-
-                                  // Most Played With
-                                  div [ _class "columns-wide columns-wide--3" ] [
-                                      div [] [
-                                          div [ _class "panel panel-default" ] [
-                                              div [ _class "panel-heading" ] [
-                                                  h4 [ _class "panel-title" ] [
-                                                      encodedText "Spilt mest med"
-                                                  ]
-                                              ]
-                                              div [ _class "panel-body" ] [
-                                                  if relationships.MostPlayedWith.IsEmpty then
-                                                      div [ _class "text-muted" ] [
-                                                          encodedText "Ingen data tilgjengelig"
-                                                      ]
-                                                  else
-                                                      table [ _class "table table-condensed" ] [
-                                                          tbody [] [
-                                                              for stat in relationships.MostPlayedWith do
-                                                                  tr [] [
-                                                                      td [] [
-                                                                          a [ _href
-                                                                              <| sprintf "/spillere/vis/%s/innsikt" stat.PlayerUrlName ] [
-                                                                              encodedText stat.PlayerName
-                                                                          ]
-                                                                      ]
-                                                                      td [ _class "text-right" ] [
-                                                                          strong [] [
-                                                                              encodedText <| sprintf "%d kamper" stat.Games
-                                                                          ]
-                                                                      ]
-                                                                  ]
-                                                          ]
-                                                      ]
-                                              ]
-                                          ]
-                                      ]
-
-                                      // Highest Winrate
-                                      div [] [
-                                          div [ _class "panel panel-default" ] [
-                                              div [ _class "panel-heading" ] [
-                                                  h4 [ _class "panel-title" ] [
-                                                      encodedText "Høyest seiersprosent med"
-                                                  ]
-                                              ]
-                                              div [ _class "panel-body" ] [
-                                                  if relationships.HighestWinrate.IsEmpty then
-                                                      div [ _class "text-muted" ] [
-                                                          encodedText "Ingen data tilgjengelig (min. 5 kamper)"
-                                                      ]
-                                                  else
-                                                      table [ _class "table table-condensed" ] [
-                                                          tbody [] [
-                                                              for stat in relationships.HighestWinrate do
-                                                                  tr [] [
-                                                                      td [] [
-                                                                          a [ _href
-                                                                              <| sprintf "/spillere/vis/%s/innsikt" stat.PlayerUrlName ] [
-                                                                              encodedText stat.PlayerName
-                                                                          ]
-                                                                          br []
-                                                                          small [ _class "text-muted" ] [
-                                                                              encodedText <| sprintf "%d kamper" stat.Games
-                                                                          ]
-                                                                      ]
-                                                                      td [ _class "text-right" ] [
-                                                                          strong [ _class <| winRateColorClass stat.WinRate.Value ] [
-                                                                              encodedText
-                                                                              <| sprintf "%s%%" (formatDecimal stat.WinRate.Value 1)
-                                                                          ]
-                                                                      ]
-                                                                  ]
-                                                          ]
-                                                      ]
-                                              ]
-                                          ]
-                                      ]
-
-                                      // Lowest Winrate
-                                      div [] [
-                                          div [ _class "panel panel-default" ] [
-                                              div [ _class "panel-heading" ] [
-                                                  h4 [ _class "panel-title" ] [
-                                                      encodedText "Lavest seiersprosent med"
-                                                  ]
-                                              ]
-                                              div [ _class "panel-body" ] [
-                                                  if relationships.LowestWinrate.IsEmpty then
-                                                      div [ _class "text-muted" ] [
-                                                          encodedText "Ingen data tilgjengelig (min. 5 kamper)"
-                                                      ]
-                                                  else
-                                                      table [ _class "table table-condensed" ] [
-                                                          tbody [] [
-                                                              for stat in relationships.LowestWinrate do
-                                                                  tr [] [
-                                                                      td [] [
-                                                                          a [ _href
-                                                                              <| sprintf "/spillere/vis/%s/innsikt" stat.PlayerUrlName ] [
-                                                                              encodedText stat.PlayerName
-                                                                          ]
-                                                                          br []
-                                                                          small [ _class "text-muted" ] [
-                                                                              encodedText <| sprintf "%d kamper" stat.Games
-                                                                          ]
-                                                                      ]
-                                                                      td [ _class "text-right" ] [
-                                                                          strong [ _class <| winRateColorClass stat.WinRate.Value ] [
-                                                                              encodedText
-                                                                              <| sprintf "%s%%" (formatDecimal stat.WinRate.Value 1)
-                                                                          ]
-                                                                      ]
-                                                                  ]
-                                                          ]
-                                                      ]
-                                              ]
-                                          ]
-                                      ]
-                                  ]
-
-                                  // Assist relationships row
-                                  div [ _class "columns-wide columns-wide--3" ] [
-                                      div [] [
-                                          div [ _class "panel panel-default" ] [
-                                              div [ _class "panel-heading" ] [
-                                                  h4 [ _class "panel-title" ] [
-                                                      encodedText "Flest assists til"
-                                                  ]
-                                              ]
-                                              div [ _class "panel-body" ] [
-                                                  if relationships.MostAssistsTo.IsEmpty then
-                                                      div [ _class "text-muted" ] [
-                                                          encodedText "Ingen data tilgjengelig"
-                                                      ]
-                                                  else
-                                                      table [ _class "table table-condensed" ] [
-                                                          tbody [] [
-                                                              for stat in relationships.MostAssistsTo do
-                                                                  tr [] [
-                                                                      td [] [
-                                                                          a [ _href
-                                                                              <| sprintf "/spillere/vis/%s/innsikt" stat.PlayerUrlName ] [
-                                                                              encodedText stat.PlayerName
-                                                                          ]
-                                                                      ]
-                                                                      td [ _class "text-right" ] [
-                                                                          strong [] [
-                                                                              encodedText
-                                                                              <| sprintf "%d assists" stat.Assists.Value
-                                                                          ]
-                                                                      ]
-                                                                  ]
-                                                          ]
-                                                      ]
-                                              ]
-                                          ]
-                                      ]
-
-                                      div [] [
-                                          div [ _class "panel panel-default" ] [
-                                              div [ _class "panel-heading" ] [
-                                                  h4 [ _class "panel-title" ] [
-                                                      encodedText "Flest assists fra"
-                                                  ]
-                                              ]
-                                              div [ _class "panel-body" ] [
-                                                  if relationships.MostAssistsFrom.IsEmpty then
-                                                      div [ _class "text-muted" ] [
-                                                          encodedText "Ingen data tilgjengelig"
-                                                      ]
-                                                  else
-                                                      table [ _class "table table-condensed" ] [
-                                                          tbody [] [
-                                                              for stat in relationships.MostAssistsFrom do
-                                                                  tr [] [
-                                                                      td [] [
-                                                                          a [ _href
-                                                                              <| sprintf "/spillere/vis/%s/innsikt" stat.PlayerUrlName ] [
-                                                                              encodedText stat.PlayerName
-                                                                          ]
-                                                                      ]
-                                                                      td [ _class "text-right" ] [
-                                                                          strong [] [
-                                                                              encodedText
-                                                                              <| sprintf "%d assists" stat.Assists.Value
-                                                                          ]
-                                                                      ]
-                                                                  ]
-                                                          ]
-                                                      ]
-                                              ]
-                                          ]
-                                      ]
-
-                                      div [] [
-                                          div [ _class "panel panel-default" ] [
-                                              div [ _class "panel-heading" ] [
-                                                  h4 [ _class "panel-title" ] [
-                                                      encodedText "Bestevenner"
-                                                  ]
-                                              ]
-                                              div [ _class "panel-body" ] [
-                                                  if relationships.BestFriends.IsEmpty then
-                                                      div [ _class "text-muted" ] [
-                                                          encodedText "Ingen data tilgjengelig"
-                                                      ]
-                                                  else
-                                                      table [ _class "table table-condensed" ] [
-                                                          tbody [] [
-                                                              for stat in relationships.BestFriends do
-                                                                  tr [] [
-                                                                      td [] [
-                                                                          a [ _href
-                                                                              <| sprintf "/spillere/vis/%s/innsikt" stat.PlayerUrlName ] [
-                                                                              encodedText stat.PlayerName
-                                                                          ]
-                                                                      ]
-                                                                      td [ _class "text-right" ] [
-                                                                          strong [] [
-                                                                              encodedText
-                                                                              <| sprintf "%d assists" stat.Assists.Value
-                                                                          ]
-                                                                      ]
-                                                                  ]
-                                                          ]
-                                                      ]
-                                              ]
-                                          ]
-                                      ]
-                                  ]
-                              ]
+                      | Some insights -> insightsView insights
                   ]
               ]
 
@@ -504,5 +279,5 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
               Common.sidebar player.Status players player.UrlName Common.showPlayerInsightsUrl
 
               emptyText ]
-            |> layout club user (fun o -> { o with Title = sprintf "%s %s %s" player.FirstName player.MiddleName player.LastName }) ctx
+            |> layout club user (fun o -> { o with Title = player.FullName }) ctx
             |> OkResult

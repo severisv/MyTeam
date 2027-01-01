@@ -1071,6 +1071,7 @@ let private addPlayedGame (fixture: Fixture) =
             Id = gameId,
             ClubId = clubId,
             TeamId = Nullable teamId,
+            Type = int MyTeam.Models.Enums.EventType.Kamp,
             GameType = Nullable 1,
             DateTime = DateTime.Now.AddDays(-7.0),
             Location = "Briskeby",
@@ -1113,8 +1114,8 @@ let ``Player insights show games and teammates`` () =
     Assert.Equal(200, status)
     Assert.Contains("Kamper spilt", html)
     Assert.Contains("Kari Hansen", html)
-    Assert.Contains("1 kamper", html)
-    Assert.Contains("1 assists", html)
+    Assert.Contains("1–0–0", WebUtility.HtmlDecode html)
+    Assert.Contains("Flest mål sammen", WebUtility.HtmlDecode html)
 
 [<Fact>]
 let ``Player insights don't exist for a player without games`` () =
@@ -1138,7 +1139,8 @@ let ``Player insights are served from the cache without reading the match data a
     let status, second = get fixture "/spillere/vis/ola/innsikt"
 
     Assert.Equal(200, status)
-    Assert.Equal(first.Contains "1 assists", second.Contains "1 assists")
+    Assert.Contains("Assist til", first)
+    Assert.Contains("Assist til", second)
     Assert.Contains("Kari Hansen", second)
 
 [<Fact>]
@@ -1149,3 +1151,102 @@ let ``Player insights ignore the casing of the address`` () =
     let status, _ = get fixture "/spillere/vis/Kari-Hansen/innsikt"
 
     Assert.Equal(200, status)
+
+[<Fact>]
+let ``Player insights leave out friendlies and training sessions`` () =
+    use fixture = new Fixture()
+    addPlayedGame fixture
+
+    (use db = fixture.Db()
+
+     for eventType, gameType in
+         [ MyTeam.Models.Enums.EventType.Kamp, Nullable 0
+           MyTeam.Models.Enums.EventType.Trening, Nullable() ] do
+         let id = Guid.NewGuid()
+
+         db.Events.Add(
+             Event(
+                 Id = id,
+                 ClubId = clubId,
+                 TeamId = Nullable teamId,
+                 Type = int eventType,
+                 GameType = gameType,
+                 DateTime = DateTime.Now.AddDays(-3.0),
+                 Location = "Briskeby",
+                 HomeScore = Nullable 5,
+                 AwayScore = Nullable 5
+             )
+         )
+         |> ignore
+
+         db.EventAttendances.Add(EventAttendance(Id = Guid.NewGuid(), EventId = id, MemberId = memberId, IsSelected = true))
+         |> ignore
+
+         db.GameEvents.Add(
+             GameEvent(
+                 Id = Guid.NewGuid(),
+                 GameId = id,
+                 PlayerId = Nullable memberId,
+                 Type = MyTeam.Models.Enums.GameEventType.Goal
+             )
+         )
+         |> ignore
+
+     db.SaveChanges() |> ignore)
+
+    let data = MyTeam.Players.MatchData.get (fixture.Request("GET", "/")) club
+
+    match MyTeam.Players.InsightsQueries.get data memberId (MyTeam.Stats.Team club.Teams.Head) with
+    | None -> failwith "Expected insights"
+    | Some insights ->
+        Assert.Equal(1, insights.Games)
+        Assert.Equal(1, insights.Wins)
+        Assert.Equal(0, insights.Goals)
+        Assert.Equal(1, insights.Assists)
+        let partner = Assert.Single insights.MostGoalsWith
+        Assert.Equal((1, 0, 1), (partner.AssistsTo, partner.AssistsFrom, partner.Goals))
+
+[<Fact>]
+let ``Win rates with teammates need a share of the player's games`` () =
+    let createMember name : Member =
+        { Id = Guid.NewGuid()
+          FacebookId = ""
+          FirstName = name
+          MiddleName = ""
+          LastName = ""
+          UrlName = name
+          Image = ""
+          Status = Aktiv }
+
+    let player, often, rarely = createMember "player", createMember "often", createMember "rarely"
+
+    // 100 games, where the first 9 are won
+    let games: MyTeam.Players.Game list =
+        [ for i in 1..100 ->
+              { Id = Guid.NewGuid()
+                TeamId = teamId
+                IsHomeTeam = false
+                HomeScore = Nullable 1
+                AwayScore = Nullable(if i <= 9 then 2 else 1) } ]
+
+    let data: MyTeam.Players.MatchData =
+        { Members = [ player; often; rarely ]
+          GamesByPlayer = Map [ player.Id, games ]
+          PlayersByGame =
+            games
+            |> List.mapi (fun i game ->
+                game.Id,
+                [ player.Id
+                  if i < 9 then rarely.Id
+                  if i < 20 then often.Id ])
+            |> Map.ofList
+          GoalsByGame = Map.empty }
+
+    match MyTeam.Players.InsightsQueries.get data player.Id (MyTeam.Stats.Team club.Teams.Head) with
+    | None -> failwith "Expected insights"
+    | Some insights ->
+        Assert.Equal((9, 91, 0), (insights.Wins, insights.Draws, insights.Losses))
+        Assert.Equal(10, insights.MinGamesTogether)
+        Assert.Equal("often", (Assert.Single insights.HighestWinRate).UrlName)
+        Assert.Equal(45.0, insights.HighestWinRate.Head.WinRate, 6)
+        Assert.Empty insights.LowestWinRate
