@@ -11,35 +11,40 @@ open Microsoft.AspNetCore.Http
 open Microsoft.Extensions.Caching.Memory
 open Giraffe
 
-type PlayerRelationshipStat =
-    { PlayerId: Guid
-      PlayerName: string
-      PlayerUrlName: string
+/// Results in the games a player and a teammate were both selected for
+type Teammate =
+    { Name: string
+      UrlName: string
       Games: int
-      Wins: int option
-      WinRate: float option
-      Assists: int option }
+      WinRate: float }
 
-type PlayerRelationships =
-    { MostPlayedWith: PlayerRelationshipStat list
-      HighestWinrate: PlayerRelationshipStat list
-      LowestWinrate: PlayerRelationshipStat list
-      MostAssistsTo: PlayerRelationshipStat list
-      MostAssistsFrom: PlayerRelationshipStat list
-      BestFriends: PlayerRelationshipStat list }
+/// Goals where one of the two scored and the other had the assist
+type GoalPartner =
+    { Name: string
+      UrlName: string
+      AssistsTo: int
+      AssistsFrom: int }
+    member p.Goals = p.AssistsTo + p.AssistsFrom
 
-type TeamInsights =
-    { TeamId: Guid
-      TeamName: string
-      Games: int
+type PlayerInsights =
+    { Games: int
       Wins: int
+      Draws: int
+      Losses: int
       WinRate: float
       CleanSheets: int
+      Goals: int
+      Assists: int
       GoalsPerGame: float
       AssistsPerGame: float
       AvgGoalsFor: float
       AvgGoalsAgainst: float
-      Relationships: PlayerRelationships option }
+      MostPlayedWith: Teammate list
+      MostGoalsWith: GoalPartner list
+      HighestWinRate: Teammate list
+      LowestWinRate: Teammate list
+      /// Games together needed to be on the win rate lists
+      MinGamesTogether: int }
 
 type Game =
     { Id: Guid
@@ -74,6 +79,7 @@ module MatchData =
         let (ClubId clubId) = club.Id
         let teamIds = club.Teams |> List.map (fun t -> t.Id)
         let treningskamp = Nullable <| int Models.Enums.GameType.Treningskamp
+        let kamp = int Models.Enums.EventType.Kamp
         let now = DateTime.Now
 
         let members =
@@ -81,34 +87,56 @@ module MatchData =
             |> MyTeam.Common.Features.Members.selectMembers
             |> Seq.toList
 
-        let attendances =
+        // Loaded on their own, so the scores aren't repeated for every player in every game
+        let games =
             query {
-                for ea in db.EventAttendances do
+                for game in db.Games do
                     where (
-                        teamIds.Contains(ea.Event.TeamId.Value)
-                        && ea.Event.GameType <> treningskamp
-                        && ea.Event.DateTime < now
-                        && ea.IsSelected
+                        teamIds.Contains(game.TeamId.Value)
+                        && game.GameType <> treningskamp
+                        && game.DateTime < now
                     )
 
-                    select (ea.MemberId, ea.EventId, ea.Event.TeamId.Value, ea.Event.IsHomeTeam, ea.Event.HomeScore, ea.Event.AwayScore)
+                    select (game.Id, game.TeamId.Value, game.IsHomeTeam, game.HomeScore, game.AwayScore)
             }
             |> Seq.toList
-            |> List.map (fun (memberId, gameId, teamId, isHomeTeam, homeScore, awayScore) ->
-                memberId,
-                { Id = gameId
+            |> List.map (fun (id, teamId, isHomeTeam, homeScore, awayScore) ->
+                id,
+                { Id = id
                   TeamId = teamId
                   IsHomeTeam = isHomeTeam
                   HomeScore = homeScore
                   AwayScore = awayScore })
+            |> Map.ofList
+
+        let attendances =
+            query {
+                for ea in db.EventAttendances do
+                    where (
+                        ea.IsSelected
+                        && ea.Event.Type = kamp
+                        && teamIds.Contains(ea.Event.TeamId.Value)
+                        && ea.Event.GameType <> treningskamp
+                        && ea.Event.DateTime < now
+                    )
+
+                    select (ea.MemberId, ea.EventId)
+            }
+            |> Seq.toList
+            |> List.distinct
+            |> List.choose (fun (memberId, gameId) ->
+                games
+                |> Map.tryFind gameId
+                |> Option.map (fun game -> memberId, game))
 
         let goals =
             query {
                 for ge in db.GameEvents do
                     where (
-                        teamIds.Contains(ge.Game.TeamId.Value)
+                        ge.Type = GameEventType.Goal
+                        && teamIds.Contains(ge.Game.TeamId.Value)
+                        && ge.Game.GameType <> treningskamp
                         && ge.Game.DateTime < now
-                        && ge.Type = GameEventType.Goal
                     )
 
                     select (ge.GameId, ge.PlayerId, ge.AssistedById)
@@ -154,339 +182,128 @@ module MatchData =
 
 module InsightsQueries =
 
-    let private getPlayerRelationships (data: MatchData) (playerId: Guid) (playerGames: Game list) : PlayerRelationships option =
+    let private percentage count total = float count / float total * 100.0
 
-        let gameIds =
-            playerGames
-            |> List.map (fun game -> game.Id)
-            |> List.distinct
+    /// Goals for and against, for games with a registered result
+    let private score (game: Game) =
+        match Option.fromNullable game.HomeScore, Option.fromNullable game.AwayScore with
+        | Some home, Some away when game.IsHomeTeam -> Some(home, away)
+        | Some home, Some away -> Some(away, home)
+        | _ -> None
 
-        if gameIds.IsEmpty then
-            None
-        else
-            // Get all teammates who played in the same games
-            let gamesWithTeammates =
-                playerGames
-                |> List.distinct
-                |> List.collect (fun game ->
-                    MatchData.findIn data.PlayersByGame game.Id
-                    |> List.filter (fun memberId -> memberId <> playerId)
-                    |> List.map (fun memberId -> (game.Id, memberId, game.IsHomeTeam, game.HomeScore, game.AwayScore)))
-
-            // Group by game to get teammate list per game with win status
-            let gameTeammatesMap =
-                gamesWithTeammates
-                |> List.groupBy (fun (gameId, _, _, _, _) -> gameId)
-                |> List.map (fun (gameId, teammates) ->
-                    let (_, _, isHomeTeam, homeScore, awayScore) = teammates |> List.head
-
-                    let isWin =
-                        if isHomeTeam then
-                            homeScore.Value > awayScore.Value
-                        else
-                            awayScore.Value > homeScore.Value
-
-                    (gameId, isWin))
-                |> Map.ofList
-
-            // Calculate statistics for each teammate (work with IDs only)
-            let teammateStats =
-                gamesWithTeammates
-                |> List.groupBy (fun (_, memberId, _, _, _) -> memberId)
-                |> List.map (fun (memberId, games) ->
-                    let gamesWithTeammate =
-                        games
-                        |> List.map (fun (gameId, _, _, _, _) -> gameId)
-                        |> List.distinct
-
-                    let wins =
-                        gamesWithTeammate
-                        |> List.filter (fun gameId ->
-                            match gameTeammatesMap.TryFind gameId with
-                            | Some isWin -> isWin
-                            | None -> false)
-                        |> List.length
-
-                    let totalGames = gamesWithTeammate.Length
-
-                    let winRate =
-                        if totalGames > 0 then
-                            (float wins / float totalGames) * 100.0
-                        else
-                            0.0
-
-                    (memberId, totalGames, wins, winRate))
-
-            // Most played with (top 5 IDs)
-            let mostPlayedWithIds =
-                teammateStats
-                |> List.sortByDescending (fun (_, games, _, _) -> games)
-                |> List.take (min 5 teammateStats.Length)
-                |> List.map (fun (memberId, games, wins, winRate) -> (memberId, games, Some wins, Some winRate, None))
-
-            // Highest winrate (min 5 games, top 5 IDs)
-            let highestWinrateIds =
-                teammateStats
-                |> List.filter (fun (_, games, _, _) -> games >= 5)
-                |> List.sortByDescending (fun (_, _, _, winRate) -> winRate)
-                |> List.take (
-                    min
-                        5
-                        (teammateStats
-                         |> List.filter (fun (_, games, _, _) -> games >= 5)
-                         |> List.length)
-                )
-                |> List.map (fun (memberId, games, wins, winRate) -> (memberId, games, Some wins, Some winRate, None))
-
-            // Lowest winrate (min 5 games, top 5 IDs)
-            let lowestWinrateIds =
-                teammateStats
-                |> List.filter (fun (_, games, _, _) -> games >= 5)
-                |> List.sortBy (fun (_, _, _, winRate) -> winRate)
-                |> List.take (
-                    min
-                        5
-                        (teammateStats
-                         |> List.filter (fun (_, games, _, _) -> games >= 5)
-                         |> List.length)
-                )
-                |> List.map (fun (memberId, games, wins, winRate) -> (memberId, games, Some wins, Some winRate, None))
-
-            // Get assist relationships (only IDs)
-            let goalEventsWithIds =
-                gameIds
-                |> List.collect (MatchData.findIn data.GoalsByGame)
-                |> List.filter (fun goal ->
-                    goal.PlayerId = Nullable playerId
-                    || goal.AssistedById = Nullable playerId)
-                |> List.map (fun goal -> (goal.PlayerId, goal.AssistedById))
-
-            // Build assist data with IDs only
-            let assistsToData =
-                goalEventsWithIds
-                |> List.filter (fun (scorerId, assisterId) ->
-                    assisterId = Nullable playerId
-                    && scorerId.HasValue)
-                |> List.groupBy (fun (scorerId, _) -> scorerId.Value)
-                |> List.map (fun (scorerId, goals) -> (scorerId, goals |> List.length))
-
-            let assistsFromData =
-                goalEventsWithIds
-                |> List.filter (fun (scorerId, assisterId) ->
-                    scorerId = Nullable playerId
-                    && assisterId.HasValue)
-                |> List.groupBy (fun (_, assisterId) -> assisterId.Value)
-                |> List.map (fun (assisterId, goals) -> (assisterId, goals |> List.length))
-
-            // Most assists to (top 5 IDs)
-            let mostAssistsToIds =
-                assistsToData
-                |> List.sortByDescending snd
-                |> List.take (min 5 assistsToData.Length)
-                |> List.map (fun (memberId, count) -> (memberId, 0, None, None, Some count))
-
-            // Most assists from (top 5 IDs)
-            let mostAssistsFromIds =
-                assistsFromData
-                |> List.sortByDescending snd
-                |> List.take (min 5 assistsFromData.Length)
-                |> List.map (fun (memberId, count) -> (memberId, 0, None, None, Some count))
-
-            // Best friends (combined assists to + from, top 5 IDs)
-            let assistsToMap = assistsToData |> Map.ofList
-            let assistsFromMap = assistsFromData |> Map.ofList
-
-            let allAssistPlayerIds =
-                [ assistsToData |> List.map fst
-                  assistsFromData |> List.map fst ]
-                |> List.concat
-                |> List.distinct
-
-            let bestFriendsIds =
-                allAssistPlayerIds
-                |> List.map (fun playerId ->
-                    let assistsTo =
-                        assistsToMap
-                        |> Map.tryFind playerId
-                        |> Option.defaultValue 0
-
-                    let assistsFrom =
-                        assistsFromMap
-                        |> Map.tryFind playerId
-                        |> Option.defaultValue 0
-
-                    let totalAssists = assistsTo + assistsFrom
-                    (playerId, totalAssists))
-                |> List.sortByDescending snd
-                |> List.take (min 5 allAssistPlayerIds.Length)
-                |> List.map (fun (memberId, count) -> (memberId, 0, None, None, Some count))
-
-            // Collect all unique player IDs that we need names for
-            let allNeededPlayerIds =
-                [ mostPlayedWithIds
-                  |> List.map (fun (id, _, _, _, _) -> id)
-                  highestWinrateIds
-                  |> List.map (fun (id, _, _, _, _) -> id)
-                  lowestWinrateIds
-                  |> List.map (fun (id, _, _, _, _) -> id)
-                  mostAssistsToIds
-                  |> List.map (fun (id, _, _, _, _) -> id)
-                  mostAssistsFromIds
-                  |> List.map (fun (id, _, _, _, _) -> id)
-                  bestFriendsIds
-                  |> List.map (fun (id, _, _, _, _) -> id) ]
-                |> List.concat
-                |> List.distinct
-
-            let playerNames =
-                data.Members
-                |> List.map (fun m -> (m.Id, (sprintf "%s %s" m.FirstName m.LastName, m.UrlName)))
-                |> Map.ofList
-
-            // Helper to convert ID data to PlayerRelationshipStat
-            let toStat (memberId, games, wins, winRate, assists) =
-                let (name, urlName) =
-                    playerNames
-                    |> Map.tryFind memberId
-                    |> Option.defaultValue ("Unknown", "")
-
-                { PlayerId = memberId
-                  PlayerName = name
-                  PlayerUrlName = urlName
-                  Games = games
-                  Wins = wins
-                  WinRate = winRate
-                  Assists = assists }
-
-            Some
-                { MostPlayedWith = mostPlayedWithIds |> List.map toStat
-                  HighestWinrate = highestWinrateIds |> List.map toStat
-                  LowestWinrate = lowestWinrateIds |> List.map toStat
-                  MostAssistsTo = mostAssistsToIds |> List.map toStat
-                  MostAssistsFrom = mostAssistsFromIds |> List.map toStat
-                  BestFriends = bestFriendsIds |> List.map toStat }
-
-    let get (data: MatchData) (playerId: Guid) (selectedTeam: MyTeam.Stats.SelectedTeam) : TeamInsights option =
+    let get (data: MatchData) (playerId: Guid) (selectedTeam: SelectedTeam) : PlayerInsights option =
 
         let teamIds =
             match selectedTeam with
-            | MyTeam.Stats.Team t -> [ t.Id ]
-            | MyTeam.Stats.Seven teams -> teams |> List.map (fun t -> t.Id)
-            | MyTeam.Stats.Elleven teams -> teams |> List.map (fun t -> t.Id)
+            | Team t -> [ t.Id ]
+            | Seven teams
+            | Elleven teams -> teams |> List.map (fun t -> t.Id)
 
-        // Get all games where player participated
-        let playerGames =
+        let games =
             MatchData.findIn data.GamesByPlayer playerId
-            |> List.filter (fun game ->
-                List.contains game.TeamId teamIds
-                && game.HomeScore.HasValue
-                && game.AwayScore.HasValue)
+            |> List.filter (fun game -> List.contains game.TeamId teamIds)
+            |> List.choose (fun game ->
+                score game
+                |> Option.map (fun score -> game.Id, score))
 
-        if playerGames.IsEmpty then
+        if games.IsEmpty then
             None
         else
-            // Get goals from the player's games
-            let goals =
-                playerGames
-                |> List.map (fun game -> game.Id)
-                |> List.distinct
-                |> List.collect (MatchData.findIn data.GoalsByGame)
+            let count predicate =
+                games
+                |> List.filter (fun (_, (goalsFor, goalsAgainst)) -> predicate goalsFor goalsAgainst)
+                |> List.length
 
-            let playerGoals =
+            let perGame total = float total / float games.Length
+            let wins = count (>)
+
+            let goals =
+                games
+                |> List.collect (fst >> MatchData.findIn data.GoalsByGame)
+
+            let scored =
                 goals
                 |> List.filter (fun goal -> goal.PlayerId = Nullable playerId)
-                |> List.length
 
-            let playerAssists =
+            let assisted =
                 goals
                 |> List.filter (fun goal -> goal.AssistedById = Nullable playerId)
-                |> List.length
 
-            // Calculate wins
-            let wins =
-                playerGames
-                |> List.filter (fun game ->
-                    if game.IsHomeTeam then
-                        game.HomeScore.Value > game.AwayScore.Value
-                    else
-                        game.AwayScore.Value > game.HomeScore.Value)
-                |> List.length
+            let members =
+                data.Members
+                |> List.map (fun m -> m.Id, m)
+                |> Map.ofList
 
-            // Calculate clean sheets
-            let cleanSheets =
-                playerGames
-                |> List.filter (fun game ->
-                    if game.IsHomeTeam then
-                        game.AwayScore.Value = 0
-                    else
-                        game.HomeScore.Value = 0)
-                |> List.length
+            let teammates: Teammate list =
+                games
+                |> List.collect (fun (gameId, (goalsFor, goalsAgainst)) ->
+                    MatchData.findIn data.PlayersByGame gameId
+                    |> List.filter ((<>) playerId)
+                    |> List.map (fun teammateId -> teammateId, goalsFor > goalsAgainst))
+                |> List.groupBy fst
+                |> List.choose (fun (teammateId, results) ->
+                    members
+                    |> Map.tryFind teammateId
+                    |> Option.map (fun m ->
+                        { Name = m.Name
+                          UrlName = m.UrlName
+                          Games = results.Length
+                          WinRate = percentage (results |> List.filter snd |> List.length) results.Length }))
+                |> List.sortByDescending (fun t -> t.Games)
 
-            // Calculate average scorelines
-            let goalsFor =
-                playerGames
-                |> List.map (fun game ->
-                    if game.IsHomeTeam then
-                        float game.HomeScore.Value
-                    else
-                        float game.AwayScore.Value)
-                |> List.sum
+            let goalPartners =
+                let countBy (player: Goal -> Nullable<Guid>) goals =
+                    goals
+                    |> List.choose (player >> Option.fromNullable)
+                    |> List.countBy id
+                    |> Map.ofList
 
-            let goalsAgainst =
-                playerGames
-                |> List.map (fun game ->
-                    if game.IsHomeTeam then
-                        float game.AwayScore.Value
-                    else
-                        float game.HomeScore.Value)
-                |> List.sum
+                let assistsTo = assisted |> countBy (fun goal -> goal.PlayerId)
+                let assistsFrom = scored |> countBy (fun goal -> goal.AssistedById)
+                let countFor id = Map.tryFind id >> Option.defaultValue 0
 
-            let gamesCount = float playerGames.Length
+                data.Members
+                |> List.filter (fun m -> m.Id <> playerId)
+                |> List.map (fun m ->
+                    { Name = m.Name
+                      UrlName = m.UrlName
+                      AssistsTo = assistsTo |> countFor m.Id
+                      AssistsFrom = assistsFrom |> countFor m.Id })
+                |> List.filter (fun p -> p.Goals > 0)
+                |> List.sortByDescending (fun p -> p.Goals)
 
-            let teamName =
-                match selectedTeam with
-                | MyTeam.Stats.Team t -> t.ShortName
-                | MyTeam.Stats.Seven _ -> "Samlet 7'er"
-                | MyTeam.Stats.Elleven _ -> "Samlet 11'er"
+            // A few games together say little about a player with hundreds of them, so the limit follows the number of games
+            let minGamesTogether = max 5 (games.Length / 10)
 
-            let teamId =
-                match selectedTeam with
-                | MyTeam.Stats.Team t -> t.Id
-                | MyTeam.Stats.Seven teams -> teams |> List.head |> (fun t -> t.Id)
-                | MyTeam.Stats.Elleven teams -> teams |> List.head |> (fun t -> t.Id)
+            // The sort is stable, so teammates with the same win rate stay ordered by games together
+            let byWinRate =
+                teammates
+                |> List.filter (fun t -> t.Games >= minGamesTogether)
+                |> List.sortByDescending (fun t -> t.WinRate)
 
-            // Get player relationships
-            let relationships = getPlayerRelationships data playerId playerGames
+            let highestWinRate = byWinRate |> List.truncate 5
+
+            let lowestWinRate =
+                byWinRate
+                |> List.skip highestWinRate.Length
+                |> List.sortBy (fun t -> t.WinRate)
+                |> List.truncate 5
 
             Some
-                { TeamId = teamId
-                  TeamName = teamName
-                  Games = playerGames.Length
+                { Games = games.Length
                   Wins = wins
-                  WinRate =
-                    if gamesCount > 0.0 then
-                        (float wins / gamesCount) * 100.0
-                    else
-                        0.0
-                  CleanSheets = cleanSheets
-                  GoalsPerGame =
-                    if gamesCount > 0.0 then
-                        float playerGoals / gamesCount
-                    else
-                        0.0
-                  AssistsPerGame =
-                    if gamesCount > 0.0 then
-                        float playerAssists / gamesCount
-                    else
-                        0.0
-                  AvgGoalsFor =
-                    if gamesCount > 0.0 then
-                        goalsFor / gamesCount
-                    else
-                        0.0
-                  AvgGoalsAgainst =
-                    if gamesCount > 0.0 then
-                        goalsAgainst / gamesCount
-                    else
-                        0.0
-                  Relationships = relationships }
+                  Draws = count (=)
+                  Losses = count (<)
+                  WinRate = percentage wins games.Length
+                  CleanSheets = count (fun _ goalsAgainst -> goalsAgainst = 0)
+                  Goals = scored.Length
+                  Assists = assisted.Length
+                  GoalsPerGame = perGame scored.Length
+                  AssistsPerGame = perGame assisted.Length
+                  AvgGoalsFor = games |> List.sumBy (snd >> fst) |> perGame
+                  AvgGoalsAgainst = games |> List.sumBy (snd >> snd) |> perGame
+                  MostPlayedWith = teammates |> List.truncate 10
+                  MostGoalsWith = goalPartners |> List.truncate 10
+                  HighestWinRate = highestWinRate
+                  LowestWinRate = lowestWinRate
+                  MinGamesTogether = minGamesTogether }
