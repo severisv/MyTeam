@@ -1,19 +1,24 @@
 # Group 1
 User-agent: Googlebot
 Disallow: /konto
+Disallow: /spillere/vis/*/innsikt
 
 # Group 2
 User-agent: *
 Allow: /
+Disallow: /spillere/vis/*/innsikt
 
 User-agent: facebookexternalhit
 Disallow: /konto
+Disallow: /spillere/vis/*/innsikt
 
 User-agent: Facebot
 Disallow: /konto
+Disallow: /spillere/vis/*/innsikt
 
 User-agent: meta-externalagent
 Disallow: /konto
+Disallow: /spillere/vis/*/innsikt
 
 User-agent: BlexBot
 Disallow: /

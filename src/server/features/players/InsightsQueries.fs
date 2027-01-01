@@ -6,6 +6,10 @@ open MyTeam
 open MyTeam.Models.Enums
 open MyTeam.Stats
 open Shared.Domain
+open Shared.Domain.Members
+open Microsoft.AspNetCore.Http
+open Microsoft.Extensions.Caching.Memory
+open Giraffe
 
 type PlayerRelationshipStat =
     { PlayerId: Guid
@@ -37,38 +41,137 @@ type TeamInsights =
       AvgGoalsAgainst: float
       Relationships: PlayerRelationships option }
 
-module InsightsQueries =
+type Game =
+    { Id: Guid
+      TeamId: Guid
+      IsHomeTeam: bool
+      HomeScore: Nullable<int>
+      AwayScore: Nullable<int> }
 
-    let private getPlayerRelationships
-        (db: Database)
-        (playerId: Guid)
-        (teamIds: Guid list)
-        (gameIds: Guid list)
-        : PlayerRelationships option =
+type Goal =
+    { GameId: Guid
+      PlayerId: Nullable<Guid>
+      AssistedById: Nullable<Guid> }
 
+/// Everything the insights pages are built from, for the whole club
+type MatchData =
+    { Members: Member list
+      /// Past matches each player was selected for. Friendlies are left out
+      GamesByPlayer: Map<Guid, Game list>
+      PlayersByGame: Map<Guid, Guid list>
+      GoalsByGame: Map<Guid, Goal list> }
+
+module MatchData =
+
+    // The insights pages link to each other, so a crawler can request hundreds of them in a few seconds.
+    // Loading the whole club once keeps that from reaching the database.
+    // Edits show up when the entry expires, as clearing a memory cache only reaches one Cloud Run instance.
+    let private lifetime = TimeSpan.FromMinutes 10.0
+
+    let private gate = obj ()
+
+    let private load (db: Database) (club: Club) : MatchData =
+        let (ClubId clubId) = club.Id
+        let teamIds = club.Teams |> List.map (fun t -> t.Id)
         let treningskamp = Nullable <| int Models.Enums.GameType.Treningskamp
         let now = DateTime.Now
+
+        let members =
+            db.Members.Where(fun m -> m.ClubId = clubId)
+            |> MyTeam.Common.Features.Members.selectMembers
+            |> Seq.toList
+
+        let attendances =
+            query {
+                for ea in db.EventAttendances do
+                    where (
+                        teamIds.Contains(ea.Event.TeamId.Value)
+                        && ea.Event.GameType <> treningskamp
+                        && ea.Event.DateTime < now
+                        && ea.IsSelected
+                    )
+
+                    select (ea.MemberId, ea.EventId, ea.Event.TeamId.Value, ea.Event.IsHomeTeam, ea.Event.HomeScore, ea.Event.AwayScore)
+            }
+            |> Seq.toList
+            |> List.map (fun (memberId, gameId, teamId, isHomeTeam, homeScore, awayScore) ->
+                memberId,
+                { Id = gameId
+                  TeamId = teamId
+                  IsHomeTeam = isHomeTeam
+                  HomeScore = homeScore
+                  AwayScore = awayScore })
+
+        let goals =
+            query {
+                for ge in db.GameEvents do
+                    where (
+                        teamIds.Contains(ge.Game.TeamId.Value)
+                        && ge.Game.DateTime < now
+                        && ge.Type = GameEventType.Goal
+                    )
+
+                    select (ge.GameId, ge.PlayerId, ge.AssistedById)
+            }
+            |> Seq.toList
+            |> List.map (fun (gameId, playerId, assistedById) ->
+                { GameId = gameId
+                  PlayerId = playerId
+                  AssistedById = assistedById })
+
+        { Members = members
+          GamesByPlayer =
+            attendances
+            |> List.groupBy fst
+            |> List.map (fun (memberId, rows) -> memberId, List.map snd rows)
+            |> Map.ofList
+          PlayersByGame =
+            attendances
+            |> List.groupBy (fun (_, game) -> game.Id)
+            |> List.map (fun (gameId, rows) -> gameId, List.map fst rows)
+            |> Map.ofList
+          GoalsByGame =
+            goals
+            |> List.groupBy (fun goal -> goal.GameId)
+            |> Map.ofList }
+
+    let get (ctx: HttpContext) (club: Club) : MatchData =
+        let cache = ctx.GetService<IMemoryCache>()
+        let (ClubId clubId) = club.Id
+        let key = sprintf "match-data-%O" clubId
+
+        match cache.TryGetValue<MatchData> key with
+        | true, data -> data
+        | _ ->
+            // One load at a time, so a burst of requests on an empty cache doesn't all hit the database
+            lock gate (fun () ->
+                match cache.TryGetValue<MatchData> key with
+                | true, data -> data
+                | _ -> cache.Set(key, load ctx.Database club, lifetime))
+
+    let findIn (map: Map<Guid, 'a list>) key =
+        map |> Map.tryFind key |> Option.defaultValue []
+
+module InsightsQueries =
+
+    let private getPlayerRelationships (data: MatchData) (playerId: Guid) (playerGames: Game list) : PlayerRelationships option =
+
+        let gameIds =
+            playerGames
+            |> List.map (fun game -> game.Id)
+            |> List.distinct
 
         if gameIds.IsEmpty then
             None
         else
-            // Get all teammates who played in the same games (only IDs and game data)
+            // Get all teammates who played in the same games
             let gamesWithTeammates =
-                query {
-                    for ea in db.EventAttendances do
-                        where (
-                            teamIds.Contains(ea.Event.TeamId.Value)
-                            && ea.Event.GameType <> treningskamp
-                            && ea.Event.DateTime < now
-                            && gameIds.Contains(ea.EventId)
-                            && ea.IsSelected
-                            && ea.MemberId <> playerId
-                        )
-
-                        select (ea.EventId, ea.MemberId, ea.Event.IsHomeTeam, ea.Event.HomeScore, ea.Event.AwayScore)
-                }
-                |> Seq.toList
-                |> List.filter (fun (_, _, _, homeScore, awayScore) -> homeScore.HasValue && awayScore.HasValue)
+                playerGames
+                |> List.distinct
+                |> List.collect (fun game ->
+                    MatchData.findIn data.PlayersByGame game.Id
+                    |> List.filter (fun memberId -> memberId <> playerId)
+                    |> List.map (fun memberId -> (game.Id, memberId, game.IsHomeTeam, game.HomeScore, game.AwayScore)))
 
             // Group by game to get teammate list per game with win status
             let gameTeammatesMap =
@@ -151,18 +254,12 @@ module InsightsQueries =
 
             // Get assist relationships (only IDs)
             let goalEventsWithIds =
-                query {
-                    for ge in db.GameEvents do
-                        where (
-                            gameIds.Contains(ge.GameId)
-                            && ge.Type = GameEventType.Goal
-                            && (ge.PlayerId = Nullable playerId
-                                || ge.AssistedById = Nullable playerId)
-                        )
-
-                        select (ge.PlayerId, ge.AssistedById)
-                }
-                |> Seq.toList
+                gameIds
+                |> List.collect (MatchData.findIn data.GoalsByGame)
+                |> List.filter (fun goal ->
+                    goal.PlayerId = Nullable playerId
+                    || goal.AssistedById = Nullable playerId)
+                |> List.map (fun goal -> (goal.PlayerId, goal.AssistedById))
 
             // Build assist data with IDs only
             let assistsToData =
@@ -241,19 +338,10 @@ module InsightsQueries =
                 |> List.concat
                 |> List.distinct
 
-            // Single query to get all player names we need
             let playerNames =
-                if allNeededPlayerIds.IsEmpty then
-                    Map.empty
-                else
-                    query {
-                        for m in db.Members do
-                            where (allNeededPlayerIds.Contains(m.Id))
-                            select (m.Id, m.FirstName, m.LastName, m.UrlName)
-                    }
-                    |> Seq.toList
-                    |> List.map (fun (id, firstName, lastName, urlName) -> (id, (sprintf "%s %s" firstName lastName, urlName)))
-                    |> Map.ofList
+                data.Members
+                |> List.map (fun m -> (m.Id, (sprintf "%s %s" m.FirstName m.LastName, m.UrlName)))
+                |> Map.ofList
 
             // Helper to convert ID data to PlayerRelationshipStat
             let toStat (memberId, games, wins, winRate, assists) =
@@ -278,7 +366,7 @@ module InsightsQueries =
                   MostAssistsFrom = mostAssistsFromIds |> List.map toStat
                   BestFriends = bestFriendsIds |> List.map toStat }
 
-    let get (db: Database) (playerId: Guid) (selectedTeam: MyTeam.Stats.SelectedTeam) : TeamInsights option =
+    let get (data: MatchData) (playerId: Guid) (selectedTeam: MyTeam.Stats.SelectedTeam) : TeamInsights option =
 
         let teamIds =
             match selectedTeam with
@@ -286,93 +374,71 @@ module InsightsQueries =
             | MyTeam.Stats.Seven teams -> teams |> List.map (fun t -> t.Id)
             | MyTeam.Stats.Elleven teams -> teams |> List.map (fun t -> t.Id)
 
-        let treningskamp = Nullable <| int Models.Enums.GameType.Treningskamp
-        let now = DateTime.Now
-
         // Get all games where player participated
         let playerGames =
-            query {
-                for ea in db.EventAttendances do
-                    where (
-                        teamIds.Contains(ea.Event.TeamId.Value)
-                        && ea.Event.GameType <> treningskamp
-                        && ea.Event.DateTime < now
-                        && ea.MemberId = playerId
-                        && ea.IsSelected
-                    )
-
-                    select (ea.Event.Id, ea.Event.TeamId.Value, ea.Event.IsHomeTeam, ea.Event.HomeScore, ea.Event.AwayScore)
-            }
-            |> Seq.toList
-            |> List.filter (fun (_, _, _, homeScore, awayScore) -> homeScore.HasValue && awayScore.HasValue)
+            MatchData.findIn data.GamesByPlayer playerId
+            |> List.filter (fun game ->
+                List.contains game.TeamId teamIds
+                && game.HomeScore.HasValue
+                && game.AwayScore.HasValue)
 
         if playerGames.IsEmpty then
             None
         else
-            // Get game events for this player
-            let gameIds =
+            // Get goals from the player's games
+            let goals =
                 playerGames
-                |> List.map (fun (gameId, _, _, _, _) -> gameId)
-
-            let gameEvents =
-                query {
-                    for ge in db.GameEvents do
-                        where (gameIds.Contains(ge.GameId))
-                        select ge
-                }
-                |> Seq.toList
+                |> List.map (fun game -> game.Id)
+                |> List.distinct
+                |> List.collect (MatchData.findIn data.GoalsByGame)
 
             let playerGoals =
-                gameEvents
-                |> List.filter (fun ge ->
-                    ge.Type = GameEventType.Goal
-                    && ge.PlayerId = Nullable playerId)
+                goals
+                |> List.filter (fun goal -> goal.PlayerId = Nullable playerId)
                 |> List.length
 
             let playerAssists =
-                gameEvents
-                |> List.filter (fun ge ->
-                    ge.Type = GameEventType.Goal
-                    && ge.AssistedById = Nullable playerId)
+                goals
+                |> List.filter (fun goal -> goal.AssistedById = Nullable playerId)
                 |> List.length
 
             // Calculate wins
             let wins =
                 playerGames
-                |> List.filter (fun (_, _, isHomeTeam, homeScore, awayScore) ->
-                    if isHomeTeam then
-                        homeScore.Value > awayScore.Value
+                |> List.filter (fun game ->
+                    if game.IsHomeTeam then
+                        game.HomeScore.Value > game.AwayScore.Value
                     else
-                        awayScore.Value > homeScore.Value)
+                        game.AwayScore.Value > game.HomeScore.Value)
                 |> List.length
 
             // Calculate clean sheets
             let cleanSheets =
                 playerGames
-                |> List.filter (fun (_, _, isHomeTeam, homeScore, awayScore) ->
-                    if isHomeTeam then
-                        awayScore.Value = 0
+                |> List.filter (fun game ->
+                    if game.IsHomeTeam then
+                        game.AwayScore.Value = 0
                     else
-                        homeScore.Value = 0)
+                        game.HomeScore.Value = 0)
                 |> List.length
 
             // Calculate average scorelines
             let goalsFor =
                 playerGames
-                |> List.map (fun (_, _, isHomeTeam, homeScore, awayScore) ->
-                    if isHomeTeam then
-                        float homeScore.Value
+                |> List.map (fun game ->
+                    if game.IsHomeTeam then
+                        float game.HomeScore.Value
                     else
-                        float awayScore.Value)
+                        float game.AwayScore.Value)
                 |> List.sum
 
             let goalsAgainst =
                 playerGames
-                |> List.map (fun (_, _, isHomeTeam, homeScore, awayScore) ->
-                    if isHomeTeam then
-                        float awayScore.Value
+                |> List.map (fun game ->
+                    if game.IsHomeTeam then
+                        float game.AwayScore.Value
                     else
-                        float homeScore.Value)
+                        float game.HomeScore.Value)
                 |> List.sum
 
             let gamesCount = float playerGames.Length
@@ -390,7 +456,7 @@ module InsightsQueries =
                 | MyTeam.Stats.Elleven teams -> teams |> List.head |> (fun t -> t.Id)
 
             // Get player relationships
-            let relationships = getPlayerRelationships db playerId teamIds gameIds
+            let relationships = getPlayerRelationships data playerId playerGames
 
             Some
                 { TeamId = teamId

@@ -958,10 +958,10 @@ let ``Previous events default to this club's latest year`` () =
 [<Fact>]
 let ``Team insights without a 7 or 11 a side team are empty`` () =
     use fixture = new Fixture()
-    use db = fixture.Db()
+    let data = MyTeam.Players.MatchData.get (fixture.Request("GET", "/")) club
 
     Assert.True(
-        (MyTeam.Players.InsightsQueries.get db memberId (MyTeam.Stats.Seven []))
+        (MyTeam.Players.InsightsQueries.get data memberId (MyTeam.Stats.Seven []))
             .IsNone
     )
 
@@ -1051,3 +1051,101 @@ let ``Pages still redirect to the login page when not logged in`` (path: string)
 
     Assert.Equal(302, ctx.Response.StatusCode)
     Assert.StartsWith("/konto/innlogging?returnUrl=", string ctx.Response.Headers.Location)
+
+// Player insights
+
+let private teammateId = Guid.NewGuid()
+
+/// One played game, won 2-1 at home, where the teammate scored on the player's assist
+let private addPlayedGame (fixture: Fixture) =
+    use db = fixture.Db()
+    let gameId = Guid.NewGuid()
+
+    db.Members.Add(
+        Member(Id = teammateId, ClubId = clubId, FirstName = "Kari", LastName = "Hansen", UrlName = "Kari-Hansen")
+    )
+    |> ignore
+
+    db.Events.Add(
+        Event(
+            Id = gameId,
+            ClubId = clubId,
+            TeamId = Nullable teamId,
+            GameType = Nullable 1,
+            DateTime = DateTime.Now.AddDays(-7.0),
+            Location = "Briskeby",
+            IsHomeTeam = true,
+            HomeScore = Nullable 2,
+            AwayScore = Nullable 1
+        )
+    )
+    |> ignore
+
+    for id in [ memberId; teammateId ] do
+        db.EventAttendances.Add(EventAttendance(Id = Guid.NewGuid(), EventId = gameId, MemberId = id, IsSelected = true))
+        |> ignore
+
+    db.GameEvents.Add(
+        GameEvent(
+            Id = Guid.NewGuid(),
+            GameId = gameId,
+            PlayerId = Nullable teammateId,
+            AssistedById = Nullable memberId,
+            Type = MyTeam.Models.Enums.GameEventType.Goal
+        )
+    )
+    |> ignore
+
+    db.SaveChanges() |> ignore
+
+let private get (fixture: Fixture) path =
+    let ctx = fixture.Request("GET", path)
+    run ctx
+    ctx.Response.StatusCode, body ctx
+
+[<Fact>]
+let ``Player insights show games and teammates`` () =
+    use fixture = new Fixture()
+    addPlayedGame fixture
+
+    let status, html = get fixture "/spillere/vis/ola/innsikt"
+
+    Assert.Equal(200, status)
+    Assert.Contains("Kamper spilt", html)
+    Assert.Contains("Kari Hansen", html)
+    Assert.Contains("1 kamper", html)
+    Assert.Contains("1 assists", html)
+
+[<Fact>]
+let ``Player insights don't exist for a player without games`` () =
+    use fixture = new Fixture()
+
+    let status, _ = get fixture "/spillere/vis/ola/innsikt"
+
+    Assert.Equal(404, status)
+
+[<Fact>]
+let ``Player insights are served from the cache without reading the match data again`` () =
+    use fixture = new Fixture()
+    addPlayedGame fixture
+    let _, first = get fixture "/spillere/vis/ola/innsikt"
+
+    (use db = fixture.Db()
+     db.GameEvents.RemoveRange(db.GameEvents)
+     db.EventAttendances.RemoveRange(db.EventAttendances)
+     db.SaveChanges() |> ignore)
+
+    let status, second = get fixture "/spillere/vis/ola/innsikt"
+
+    Assert.Equal(200, status)
+    Assert.Equal(first.Contains "1 assists", second.Contains "1 assists")
+    Assert.Contains("Kari Hansen", second)
+
+[<Fact>]
+let ``Player insights ignore the casing of the address`` () =
+    use fixture = new Fixture()
+    addPlayedGame fixture
+
+    let status, _ = get fixture "/spillere/vis/Kari-Hansen/innsikt"
+
+    Assert.Equal(200, status)

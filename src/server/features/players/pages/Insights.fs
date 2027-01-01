@@ -7,8 +7,6 @@ open Shared.Domain
 open MyTeam.Views
 open MyTeam.Views.BaseComponents
 open Shared.Domain.Members
-open System.Linq
-open MyTeam.Models.Enums
 open MyTeam.Players
 open MyTeam.Players.Pages
 open MyTeam.Stats
@@ -18,82 +16,38 @@ open System
 
 let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: HttpContext) =
 
-    let db = ctx.Database
-    let (ClubId clubId) = club.Id
-
-    let urlName = urlName |> Strings.toLower
-
-    let (!!!) = Strings.defaultValue
-
     // Helper function for winrate color
     let winRateColorClass winRate =
         if winRate < 40.0 then "red"
         elif winRate <= 50.0 then "yellow"
         else "green"
 
-    match db.Members.Where(fun m -> m.ClubId = clubId && m.UrlName = urlName)
-          |> Seq.toList
-          |> List.map (fun p ->
-              {| Id = p.Id
-                 FirstName = !!!p.FirstName
-                 MiddleName = !!!p.MiddleName
-                 LastName = !!!p.LastName
-                 FullName = sprintf "%s %s %s" p.FirstName p.MiddleName p.LastName
-                 UrlName = !!!p.UrlName
-                 Image = !!!p.ImageFull
-                 FacebookId = !!!p.FacebookId
-                 Status = PlayerStatus.fromInt p.Status |})
-          |> List.tryHead
+    let data = MatchData.get ctx club
+
+    match data.Members
+          |> List.tryFind (fun m -> String.Equals(m.UrlName, urlName, StringComparison.OrdinalIgnoreCase))
         with
     | None -> NotFound
     | Some player ->
 
         // Get active players for sidebar
         let players =
-            let statusInt = (player.Status |> PlayerStatus.toInt)
-
-            (db.Members.Where(fun m -> m.ClubId = clubId && m.Status = statusInt))
-            |> Common.Features.Members.selectMembers
-            |> Seq.toList
+            data.Members
+            |> List.filter (fun m -> m.Status = player.Status)
 
         // Get teams where player has games (excluding treningskamp)
-        let treningskamp = Nullable <| int Models.Enums.GameType.Treningskamp
-        let now = DateTime.Now
-
-        let playerTeamIds =
-            query {
-                for ea in db.EventAttendances do
-                    where (
-                        ea.Event.GameType <> treningskamp
-                        && ea.Event.DateTime < now
-                        && ea.MemberId = player.Id
-                        && ea.IsSelected
-                    )
-
-                    select ea.Event.TeamId.Value
-                    distinct
-            }
-            |> Seq.toList
+        let playerGames = MatchData.findIn data.GamesByPlayer player.Id
 
         let playerTeams =
             club.Teams
-            |> List.filter (fun t -> playerTeamIds.Contains(t.Id))
+            |> List.filter (fun t ->
+                playerGames
+                |> List.exists (fun game -> game.TeamId = t.Id))
 
         // Count appearances per team to find the team with most games
         let teamAppearances =
-            query {
-                for ea in db.EventAttendances do
-                    where (
-                        ea.Event.GameType <> treningskamp
-                        && ea.Event.DateTime < now
-                        && ea.MemberId = player.Id
-                        && ea.IsSelected
-                    )
-
-                    groupBy ea.Event.TeamId.Value into g
-                    select (g.Key, g.Count())
-            }
-            |> Seq.toList
+            playerGames
+            |> List.countBy (fun game -> game.TeamId)
             |> List.sortByDescending snd
 
         // Determine which league types player has played in
@@ -143,7 +97,7 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
         | None -> NotFound
         | Some selectedTeam ->
 
-            let insights = InsightsQueries.get db player.Id selectedTeam
+            let insights = InsightsQueries.get data player.Id selectedTeam
 
             let insightsUrl team =
                 let teamPart =
@@ -550,5 +504,5 @@ let view (club: Club) (user: User option) urlName selectedTeamShortName (ctx: Ht
               Common.sidebar player.Status players player.UrlName Common.showPlayerInsightsUrl
 
               emptyText ]
-            |> layout club user (fun o -> { o with Title = player.FullName }) ctx
+            |> layout club user (fun o -> { o with Title = sprintf "%s %s %s" player.FirstName player.MiddleName player.LastName }) ctx
             |> OkResult
